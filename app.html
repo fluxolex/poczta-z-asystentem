@@ -281,7 +281,9 @@ function loginView(){
   const a=S.auth;
   $('#root').innerHTML=`<div class="login"><div class="box">
     <div style="font-size:40px">✉</div><h2 style="margin:6px 0 4px">Poczta z asystentem</h2>
-    <div class="mute">Program działa wyłącznie dla konta <b>${esc(a.allowed||S.me)}</b>.</div>
+    ${a.allowed?`<div class="mute">Program działa wyłącznie dla konta <b>${esc(a.allowed)}</b>.</div>`
+      :`<div class="small" style="background:var(--badbg);color:var(--bad);padding:8px 10px;border-radius:6px;margin-top:6px">Brak ustawienia <code>POCZTA_ALLOWED</code> – nikt nie może się zalogować.
+        Ustaw je (adresy Twojego konta Microsoft, po przecinku)${a.cloud?' w Heroku: Settings → Config Vars':' w pliku lokalne.env'}.</div>`}
     <p class="small mute" style="margin:18px 0">Kliknij, zaloguj się na stronie Microsoft (konto założone przez Google przekieruje Cię do Google) i zatwierdź uprawnienia:
       odczyt i porządkowanie poczty oraz wysyłanie – tylko w Twojej skrzynce. Po zalogowaniu wrócisz tutaj automatycznie.</p>
     <button class="btn p" id="go">Zaloguj się</button>
