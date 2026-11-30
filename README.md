@@ -1,13 +1,18 @@
 # Poczta z asystentem
 
+[![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://www.heroku.com/deploy?template=https://github.com/fluxolex/poczta-z-asystentem)
+
 Program pocztowy w przeglądarce wzorowany na Outlooku, połączony z prawdziwą skrzynką przez Microsoft Graph.
 **Działa wyłącznie na jednym prywatnym koncie Microsoft – jego adresy (główny i aliasy) podajesz w `POCZTA_ALLOWED`.** Logowanie prywatnym kontem nie wymaga zgody administratora firmy. Po zalogowaniu innym kontem program je od razu wylogowuje.
 
 ## Heroku (w internecie, jednym kliknięciem)
 
-**Sposób 1 – przycisk Heroku** (gdy repozytorium jest na GitHubie): wstaw do tego pliku link
-`https://heroku.com/deploy?template=https://github.com/<użytkownik>/<repozytorium>` – Heroku samo odczyta `app.json`,
-założy aplikację, doda buildpacki (Node dla Claude Code, Python dla serwera) i wygeneruje klucz sesji.
+**Sposób 1 – przycisk Heroku:**
+
+[![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://www.heroku.com/deploy?template=https://github.com/fluxolex/poczta-z-asystentem)
+
+Heroku odczyta `app.json`, założy aplikację, doda buildpacki (Node dla Claude Code, Python dla serwera) i wygeneruje klucz sesji.
+W formularzu wpisz `POCZTA_ALLOWED` (adresy swojego konta Microsoft), resztę można uzupełnić później.
 
 **Sposób 2 – z tego komputera:** zainstaluj [Heroku CLI](https://devcenter.heroku.com/articles/heroku-cli) i kliknij dwa razy `wdroz_heroku.bat`
 (albo `.\wdroz_heroku.ps1 nazwa-aplikacji`). Skrypt zakłada aplikację, ustawia konfigurację, wysyła kod i otwiera stronę.
