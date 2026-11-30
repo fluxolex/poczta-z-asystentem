@@ -69,8 +69,8 @@ GRAPH = "https://graph.microsoft.com/v1.0"
 # Lokalnie: aplikacja Microsoftu "Microsoft Graph Command Line Tools" (wraca tylko na http://localhost).
 # W chmurze: własna rejestracja w Azure (MS_CLIENT_ID + MS_CLIENT_SECRET) z adresem przekierowania https://<aplikacja>/.
 # "consumers" = prywatne konta Microsoft (outlook.com), więc logowanie nie wymaga zgody administratora firmy.
-CLIENT_ID = os.environ.get("MS_CLIENT_ID") or "14d82eec-204b-4c2f-b7e8-296a70dab67e"
-CLIENT_SECRET = os.environ.get("MS_CLIENT_SECRET", "")
+CLIENT_ID = os.environ.get("MS_CLIENT_ID", "").strip() or "14d82eec-204b-4c2f-b7e8-296a70dab67e"
+CLIENT_SECRET = os.environ.get("MS_CLIENT_SECRET", "").strip()  # spacje/nowe linie z wklejania psują sekret
 TENANT = "consumers"
 SCOPES = ["Mail.ReadWrite", "Mail.Send", "User.Read"]
 DATA = Path(os.environ.get("POCZTA_DATA_DIR") or (HERE / ".data" if CLOUD else ROOT))
