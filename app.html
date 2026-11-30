@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poczta</title>
+<style>
+:root{--bg:#f5f5f5;--panel:#fff;--ink:#242424;--mute:#616161;--line:#e0e0e0;--acc:#0f6cbd;--acc2:#115ea3;--accbg:#ebf3fc;--sel:#cfe4fa;--hover:#f0f0f0;
+--ok:#107c10;--okbg:#dff6dd;--warn:#8a5300;--warnbg:#fff4ce;--bad:#c50f1f;--badbg:#fde7e9;--flag:#c50f1f;--top:#0f6cbd;--shadow:0 2px 8px rgba(0,0,0,.14)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1f1f1f;--panel:#292929;--ink:#f0f0f0;--mute:#adadad;--line:#3d3d3d;--acc:#479ef5;--acc2:#62abf5;
+--accbg:#1f3349;--sel:#25384f;--hover:#333;--okbg:#1d3a1b;--warnbg:#3d3214;--badbg:#44191d;--top:#0c3b5e;--shadow:0 2px 10px rgba(0,0,0,.5)}}
+:root[data-theme="dark"]{--bg:#1f1f1f;--panel:#292929;--ink:#f0f0f0;--mute:#adadad;--line:#3d3d3d;--acc:#479ef5;--acc2:#62abf5;
+--accbg:#1f3349;--sel:#25384f;--hover:#333;--okbg:#1d3a1b;--warnbg:#3d3214;--badbg:#44191d;--top:#0c3b5e;--shadow:0 2px 10px rgba(0,0,0,.5)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.42 "Segoe UI","Segoe UI Web (West European)",system-ui,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit}
+/* górny pasek */
+.top{background:var(--top);color:#fff;display:flex;align-items:center;gap:10px;padding:0 12px;height:48px;flex:none}
+.top .logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;min-width:220px}
+.top .logo i{font-style:normal;background:#fff;color:var(--top);border-radius:4px;width:26px;height:26px;display:grid;place-items:center;font-size:15px}
+.top .srch{flex:1;max-width:640px;margin:0 auto;position:relative}
+.top .srch input{width:100%;border:0;border-radius:4px;padding:7px 12px 7px 34px;font:inherit;background:#fff;color:#242424}
+.top .srch:before{content:"⌕";position:absolute;left:11px;top:4px;color:#616161;font-size:18px}
+.top .r{display:flex;align-items:center;gap:6px;margin-left:auto}
+.top .ib{background:transparent;border:0;color:#fff;padding:6px 9px;border-radius:4px;cursor:pointer}
+.top .ib:hover{background:rgba(255,255,255,.15)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:12.5px;color:#fff;flex:none}
+.pill{font-size:12px;padding:2px 9px;border-radius:10px;background:rgba(255,255,255,.18);white-space:nowrap}
+/* wstążka */
+.ribbon{background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:2px;padding:6px 10px;flex:none;overflow-x:auto}
+.ribbon .rb{display:flex;align-items:center;gap:6px;background:transparent;border:1px solid transparent;border-radius:4px;padding:5px 9px;cursor:pointer;white-space:nowrap}
+.ribbon .rb:hover:not(:disabled){background:var(--hover)}.ribbon .rb:disabled{opacity:.4;cursor:default}
+.ribbon .rb.prim{background:var(--acc);color:#fff;font-weight:600;margin-right:8px}.ribbon .rb.prim:hover{background:var(--acc2)}
+.ribbon .rb.on{background:var(--sel)}
+.ribbon .vs{width:1px;height:22px;background:var(--line);margin:0 5px;flex:none}
+.ribbon .ic{font-size:15px;line-height:1}
+/* układ */
+.app{flex:1;display:grid;grid-template-columns:var(--wf,240px) var(--wl,390px) 1fr var(--wa,370px);min-height:0}
+.app.noai{grid-template-columns:var(--wf,240px) var(--wl,390px) 1fr 0}
+.app.noai .asst{display:none}
+.pane{background:var(--panel);min-height:0;overflow:auto;border-right:1px solid var(--line)}
+/* foldery */
+.nav{background:var(--bg);padding:8px 0}
+.nav .sec{padding:10px 14px 4px;font-size:12px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:6px}
+.fo{display:flex;align-items:center;gap:8px;padding:6px 12px;margin:0 6px;border-radius:4px;cursor:pointer;user-select:none}
+.fo:hover{background:var(--hover)}.fo.on{background:var(--sel);font-weight:600}
+.fo .n{margin-left:auto;font-size:12.5px;color:var(--acc);font-weight:600}.fo .n.t{color:var(--mute);font-weight:400}
+.fo.drop{outline:2px dashed var(--acc)}
+/* lista */
+.lst{display:flex;flex-direction:column}
+.lhd{position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line);padding:10px 14px 0}
+.lhd h2{margin:0 0 6px;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px}
+.flt{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.ribbon{scrollbar-width:none}
+.pane{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.flt button{border:0;background:transparent;padding:6px 8px 8px;cursor:pointer;border-bottom:2px solid transparent;color:var(--mute);white-space:nowrap}
+.flt button.on{color:var(--ink);border-bottom-color:var(--acc);font-weight:600}
+.grp{padding:8px 14px 4px;font-size:12.5px;font-weight:600;color:var(--mute);background:var(--panel)}
+.it{display:grid;grid-template-columns:20px 36px 1fr;gap:0 8px;padding:9px 12px 9px 6px;border-bottom:1px solid var(--line);cursor:pointer;position:relative;border-left:3px solid transparent}
+.it:hover{background:var(--hover)}.it.on{background:var(--sel)}
+.it.unread{border-left-color:var(--acc)}.it.unread .who,.it.unread .sub{font-weight:600}.it.unread .sub{color:var(--acc)}
+.it .chk{grid-row:1/4;display:flex;align-items:flex-start;padding-top:8px;justify-content:center}
+.it .chk input{opacity:0;cursor:pointer}.it:hover .chk input,.it .chk input:checked,.lst.multi .chk input{opacity:1}
+.it .av{grid-row:1/4;width:34px;height:34px}
+.it .r1{display:flex;align-items:center;gap:6px;min-width:0}
+.it .who{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.it .tm{font-size:12px;color:var(--mute);white-space:nowrap}
+.it .sub{display:flex;gap:6px;align-items:center;min-width:0}.it .sub span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.it .pv{font-size:12.5px;color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.it .cnt{font-size:11.5px;border:1px solid var(--line);border-radius:8px;padding:0 6px;color:var(--mute);flex:none}
+.it .ico{display:flex;gap:4px;font-size:12px;color:var(--mute);flex:none}
+.it .hov{position:absolute;right:8px;top:30px;display:none;gap:2px;background:var(--panel);border-radius:4px;box-shadow:var(--shadow)}
+.it:hover .hov{display:flex}.it .hov button{border:0;background:transparent;padding:4px 7px;cursor:pointer;border-radius:4px}.it .hov button:hover{background:var(--hover)}
+.flagged{color:var(--flag)}.done-flag{color:var(--ok)}
+.more{margin:12px auto;display:block}
+/* czytanie */
+.read{background:var(--bg);display:flex;flex-direction:column}
+.rhd{padding:16px 22px 10px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.rhd h1{margin:0;font-size:19px;font-weight:600;word-break:break-word}
+.rhd .meta{font-size:12.5px;color:var(--mute);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.msgs{padding:12px 18px 40px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.mc{scroll-margin-top:90px}.mc.hl{outline:2px solid var(--acc)}
+.mh{display:grid;grid-template-columns:40px 1fr auto;gap:10px;padding:12px 14px;cursor:pointer}
+.mh .av{width:40px;height:40px;font-size:14px}
+.mh .who{font-weight:600}.mh .who span{font-weight:400;color:var(--mute);font-size:12.5px}
+.mh .to{font-size:12.5px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.mh .pv{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mh .rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.mh .dt{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.acts{display:flex;gap:2px}.acts button{border:0;background:transparent;padding:4px 7px;border-radius:4px;cursor:pointer;font-size:14px}
+.acts button:hover{background:var(--hover)}
+.mc.col .mb{display:none}.mc:not(.col) .mh .pv{display:none}
+.mb{padding:0 14px 12px 64px}
+.mb iframe{width:100%;border:0;display:block;min-height:40px;background:#fff;border-radius:4px}
+.qt{font-size:12.5px;color:var(--acc);background:none;border:0;cursor:pointer;padding:6px 0}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.tag.out{background:var(--accbg);color:var(--acc);border-color:transparent}.tag.dr{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.atts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.att{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:6px 10px;background:var(--panel);max-width:260px;text-decoration:none;color:inherit;font-size:13px}
+.att:hover{border-color:var(--acc)}.att b{font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.att small{color:var(--mute)}
+.imgbar{font-size:12.5px;background:var(--warnbg);color:var(--warn);padding:5px 10px;border-radius:4px;margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.imgbar button{border:0;background:transparent;color:var(--acc);cursor:pointer;padding:0}
+.empty{padding:50px 20px;text-align:center;color:var(--mute)}
+/* edytor */
+.comp{padding:0}
+.comp .row{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 14px;min-height:38px}
+.comp .row label{color:var(--mute);width:50px;flex:none;font-size:13px}
+.comp .row .rcp{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.comp .row input.ri,.comp .row input.subj{border:0;outline:0;flex:1;min-width:140px;background:transparent;color:var(--ink);font:inherit;padding:4px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--accbg);border-radius:12px;padding:1px 4px 1px 10px;font-size:13px}
+.chip.bad{background:var(--badbg);color:var(--bad)}
+.chip button{border:0;background:transparent;cursor:pointer;padding:0 5px;border-radius:50%}
+.comp .tb{display:flex;gap:2px;padding:4px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.comp .tb button,.comp .tb select{border:0;background:transparent;padding:4px 8px;border-radius:4px;cursor:pointer;min-width:30px;color:var(--ink)}
+.comp .tb button:hover{background:var(--hover)}
+.comp .tb .vs{width:1px;height:18px;background:var(--line);margin:0 4px}
+.ed{min-height:220px;max-height:60vh;overflow:auto;padding:12px 16px;outline:0;font-family:Aptos,Calibri,Arial,sans-serif;font-size:11pt;line-height:1.5}
+.ed:empty:before{content:attr(data-ph);color:var(--mute)}
+.ed blockquote{border-left:3px solid var(--line);margin:0;padding-left:10px;color:var(--mute)}
+.comp .ft{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 14px;border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--acc)}.btn.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}.btn.p:hover{background:var(--acc2)}
+.btn.s{padding:3px 10px;font-size:12.5px}.btn:disabled{opacity:.5;cursor:default}
+.aibar{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--accbg);align-items:center}
+.aibar input{flex:1;min-width:160px;border:1px solid var(--line);border-radius:4px;padding:4px 8px;font:inherit;background:var(--panel);color:var(--ink)}
+.hole{background:var(--warnbg);color:var(--warn);border:1px dashed #c19c00;border-radius:3px;padding:0 3px}
+/* asystent */
+.asst{background:var(--panel);border-left:1px solid var(--line);border-right:0}
+.asst .ah{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2;font-weight:600}
+.sec2{border-bottom:1px solid var(--line);padding:10px 14px}
+.sec2 h3{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.sec2 h3 .x{margin-left:auto;text-transform:none;letter-spacing:0}
+.stat{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:6px;font-size:13.5px}
+.stat.wait{background:var(--warnbg);color:var(--warn)}.stat.ok{background:var(--okbg);color:var(--ok)}.stat.info{background:var(--accbg)}
+.stat.urgent{background:var(--badbg);color:var(--bad)}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl li{display:grid;grid-template-columns:14px 1fr auto;gap:8px;padding:3px 0;cursor:pointer;font-size:13px;align-items:baseline}
+.tl li:hover .t1{text-decoration:underline}
+.tl .d{width:10px;height:10px;border-radius:50%;background:var(--mute);margin-top:4px}.tl .d.out{background:var(--acc)}
+.tl .t1{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.tl .t2{color:var(--mute);font-size:12px;white-space:nowrap}
+.q{font-size:13.5px;margin:4px 0;padding:6px 8px;border-left:3px solid var(--warn);background:var(--bg);border-radius:0 4px 4px 0;cursor:pointer}
+.q small{display:block;color:var(--mute)}
+.dchips{display:flex;flex-wrap:wrap;gap:4px}
+.dc{border:1px solid var(--line);border-radius:12px;padding:1px 9px;font-size:12.5px;cursor:pointer;background:var(--bg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc:hover{border-color:var(--acc)}.dc i{font-style:normal;color:var(--mute);margin-right:3px}
+.task{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:4px 0}
+.task input{margin-top:3px}.task.dn span{text-decoration:line-through;color:var(--mute)}
+.task .del{margin-left:auto;border:0;background:transparent;cursor:pointer;color:var(--mute);visibility:hidden}.task:hover .del{visibility:visible}
+.vtabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.vtabs button{border:1px solid var(--line);background:var(--panel);padding:4px 10px;border-radius:14px;cursor:pointer;font-size:12.5px}
+.vtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.draft{white-space:pre-wrap;word-break:break-word;border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13px;max-height:340px;overflow:auto;background:var(--bg)}
+.conf{font-size:12px;padding:1px 8px;border-radius:10px;font-weight:600}
+.c-ok{background:var(--okbg);color:var(--ok)}.c-warn{background:var(--warnbg);color:var(--warn)}.c-bad{background:var(--badbg);color:var(--bad)}
+.hist{font-size:13px;padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:6px}
+.hist:hover .s{text-decoration:underline}.hist .s{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.hist small{color:var(--mute)}
+textarea.notes{width:100%;min-height:80px;border:1px solid var(--line);border-radius:4px;padding:8px;font:13px/1.45 inherit;background:var(--bg);color:var(--ink);resize:vertical}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.small{font-size:12.5px}.mute{color:var(--mute)}
+/* menu, okna, komunikaty */
+.menu{position:fixed;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:4px;z-index:50;min-width:220px;max-height:60vh;overflow:auto}
+.menu div{padding:6px 12px;border-radius:4px;cursor:pointer;white-space:nowrap}.menu div:hover{background:var(--hover)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:grid;place-items:center;z-index:60}
+.modal .box{background:var(--panel);border-radius:8px;box-shadow:var(--shadow);padding:22px 24px;width:min(520px,92vw);max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 12px;font-size:18px}
+.modal label{display:block;font-size:13px;margin:10px 0 4px;color:var(--mute)}
+.modal input[type=text],.modal textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:4px;font:inherit;background:var(--panel);color:var(--ink)}
+.modal textarea{min-height:90px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#323130;color:#fff;padding:10px 16px;border-radius:6px;box-shadow:var(--shadow);display:none;align-items:center;gap:14px;z-index:70;max-width:90vw}
+.toast.on{display:flex}.toast button{background:transparent;border:0;color:#9fd1ff;font-weight:600;cursor:pointer}
+.login{flex:1;display:grid;place-items:center;padding:20px}
+.login .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:30px 34px;width:min(480px,94vw);box-shadow:var(--shadow);text-align:center}
+.code{font:600 28px/1.2 Consolas,monospace;letter-spacing:3px;background:var(--bg);border:1px dashed var(--line);padding:10px;border-radius:6px;margin:12px 0;user-select:all}
+.banner{background:var(--warnbg);color:var(--warn);font-size:12.5px;padding:5px 14px;border-bottom:1px solid var(--line);flex:none}
+.gutter{cursor:col-resize}
+@media (max-width:1250px){.app{grid-template-columns:200px 330px 1fr 330px}}
+@media (max-width:1000px){.app,.app.noai{display:block;overflow:auto}.pane{border-right:0;border-bottom:1px solid var(--line)}.nav{max-height:24vh}.lst{max-height:40vh}.app.noai .asst{display:none}
+ .top .logo{min-width:0}.top .logo span,.pill{display:none}.asst{border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo"><i>✉</i><span>Poczta</span></div>
+  <div class="srch"><input id="q" type="search" placeholder="Szukaj (Enter) – nadawca, temat, treść…" autocomplete="off"></div>
+  <div class="r">
+    <span class="pill" id="aiPill" title="">AI</span>
+    <button class="ib" id="bTheme" title="Motyw jasny/ciemny">◐</button>
+    <button class="ib" id="bSet" title="Ustawienia">⚙</button>
+    <button class="ib" id="bMe" title=""><span class="av" id="meAv" style="background:#8764b8;width:30px;height:30px">?</span></button>
+  </div>
+</div>
+<div id="banner" class="banner" style="display:none"></div>
+<div id="root" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>
+<div class="toast" id="toast"><span id="toastT"></span><button id="toastB" style="display:none"></button></div>
+<script>
+const TOKEN='__TOKEN__';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(path,body){
+  const r=await fetch(path,{method:body?'POST':'GET',headers:{'X-Token':TOKEN,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(r.status===401 && j.login){ S.auth.state='none'; renderRoot(); throw new Error(j.error); }
+  if(!r.ok){ const e=new Error(j.error||('HTTP '+r.status)); e.data=j; throw e; }
+  return j;
+}
+let toastTimer;
+function toast(t,btn,fn,ms=3500,pin){ if(toastPinned&&!pin) return; $('#toastT').textContent=t; const b=$('#toastB'); b.style.display=btn?'':'none'; b.textContent=btn||''; b.onclick=()=>{hideToast(); fn&&fn();};
+  $('#toast').classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(hideToast,ms); }
+const hideToast=()=>$('#toast').classList.remove('on');
+const err=e=>toast('⚠ '+(e.message||e),null,null,6000);
+
+/* ---------- stan ---------- */
+const S={me:'',mine:[],auth:{},ai:{},settings:{},mock:false,folders:[],folder:null,items:[],next:'',filter:'all',q:'',
+  sel:null,checked:new Set(),thread:null,showAsst:true,compose:null,expanded:{},quotes:{},images:{},loading:false};
+try{ S.showAsst=localStorage.getItem('poczta_asst')!=='0'; const th=localStorage.getItem('poczta_theme'); if(th) document.documentElement.dataset.theme=th; }catch(e){}
+
+/* ---------- pomocnicze ---------- */
+const A=r=>((r||{}).emailAddress||{});
+const addr=r=>(A(r).address||'').toLowerCase();
+const nm=r=>A(r).name||A(r).address||'(brak)';
+const isMe=r=>S.mine.includes(addr(r));
+const COLORS=['#0f6cbd','#8764b8','#c239b3','#e3008c','#d13438','#ca5010','#498205','#038387','#4f6bed','#5c2e91','#986f0b','#00727c'];
+const color=s=>{let h=0; for(const c of String(s)) h=(h*31+c.charCodeAt(0))>>>0; return COLORS[h%COLORS.length];};
+const initials=n=>{ const p=String(n).replace(/[<"'].*$/,'').replace(/@.*/,'').split(/[\s._-]+/).filter(Boolean); return ((p[0]||'?')[0]+((p[1]||'')[0]||'')).toUpperCase(); };
+const avatar=(r,cls='')=>`<span class="av ${cls}" style="background:${color(addr(r))}">${esc(initials(nm(r)))}</span>`;
+const d=s=>new Date(s);
+function shortTime(s){ const t=d(s), n=new Date(); const sameDay=t.toDateString()===n.toDateString();
+  if(sameDay) return t.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+  if((n-t)<6*864e5) return t.toLocaleDateString('pl-PL',{weekday:'short'})+' '+t.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+  return t.toLocaleDateString('pl-PL',{day:'numeric',month:'short',year:t.getFullYear()===n.getFullYear()?undefined:'numeric'}); }
+const longTime=s=>d(s).toLocaleString('pl-PL',{weekday:'short',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function ago(s){ const h=(Date.now()-d(s))/36e5; if(h<1) return Math.max(1,Math.round(h*60))+' min'; if(h<48) return Math.round(h)+' h';
+  return Math.round(h/24)+' dni'; }
+function groupOf(s){ const t=d(s), n=new Date(); const day=new Date(n.getFullYear(),n.getMonth(),n.getDate());
+  if(t>=day) return 'Dzisiaj'; if(t>=day-864e5) return 'Wczoraj';
+  const wk=new Date(day); wk.setDate(day.getDate()-((day.getDay()+6)%7)); if(t>=wk) return 'W tym tygodniu';
+  if(t>=wk-7*864e5) return 'W zeszłym tygodniu'; if(t.getMonth()===n.getMonth()&&t.getFullYear()===n.getFullYear()) return 'Wcześniej w tym miesiącu';
+  return t.toLocaleDateString('pl-PL',{month:'long',year:'numeric'}); }
+const size=b=>b>1e6?(b/1e6).toFixed(1)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const fileIco=n=>/\.pdf$/i.test(n)?'📕':/\.(xlsx?|csv)$/i.test(n)?'📗':/\.(docx?|rtf)$/i.test(n)?'📘':/\.(png|jpe?g|gif|webp|svg)$/i.test(n)?'🖼':/\.(zip|rar|7z)$/i.test(n)?'🗜':'📄';
+const cleanSubj=s=>String(s||'').replace(/^((re|odp|fw|fwd|pd|aw|wg)\s*:\s*)+/i,'');
+const fid=wk=>(S.folders.find(f=>f.wk===wk)||{}).id;
+const FICON={inbox:'📥',drafts:'📝',sentitems:'📤',deleteditems:'🗑',archive:'🗄',junkemail:'⛔',outbox:'📮'};
+// DOMParser tworzy dokument „martwy” – obrazy się nie ładują i nie uruchamiają się żadne onerror/onload z treści maila
+const parseHtml=html=>new DOMParser().parseFromString(String(html||''),'text/html');
+const textOf=html=>{ const doc=parseHtml(String(html||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/(p|div|li|tr|h\d|blockquote)>/gi,'$&\n'));
+  doc.querySelectorAll('style,script,head,title').forEach(e=>e.remove()); return (doc.body?.textContent||'').replace(/[ \t ]+/g,' ').replace(/\n\s*\n\s*\n+/g,'\n\n').trim(); };
+// treść maila wstawiana do edytora (wersje robocze z cytatem): bez skryptów, zdarzeń, ramek i stylów strony
+function sanitizeHtml(html){
+  const doc=parseHtml(html);
+  doc.querySelectorAll('script,style,link,meta,base,iframe,frame,object,embed,form,input,button,textarea,select,svg,math,template,noscript,noembed,noframes,xmp').forEach(e=>e.remove());
+  doc.querySelectorAll('[data-poczta-src]').forEach(el=>el.removeAttribute('data-poczta-src')); // nie ufamy takiemu atrybutowi z maila
+  // obrazki z internetu w cytacie: nie ładujemy ich w edytorze (prywatność), wracają przy wysyłce (editorHtml)
+  doc.querySelectorAll('img[src]').forEach(im=>{ if(/^https?:/i.test(im.getAttribute('src'))){ im.setAttribute('data-poczta-src',im.getAttribute('src')); im.removeAttribute('src'); im.alt=im.alt||'[obraz]'; } });
+  doc.querySelectorAll('[style*="url("]').forEach(el=>el.style.backgroundImage='');
+  doc.querySelectorAll('*').forEach(el=>{ for(const a of [...el.attributes]){ const n=a.name.toLowerCase(), v=a.value.trim().toLowerCase();
+    if(n.startsWith('on')||n==='srcdoc'||n==='formaction'||(['href','src','xlink:href','action','background'].includes(n)&&/^(javascript|vbscript|data:(?!image\/(png|jpe?g|gif|webp)))/.test(v.replace(/\s/g,'')))) el.removeAttribute(a.name); } });
+  return doc.body?.innerHTML||''; }
+
+/* ---------- start ---------- */
+async function boot(){
+  try{ const st=await api('/api/status'); Object.assign(S,{me:st.me,mine:[...new Set([...(st.mine||[]),st.me])],auth:st.auth,ai:st.ai,settings:st.settings,mock:st.mock,aiToken:st.ai_token}); }
+  catch(e){ $('#root').innerHTML=`<div class="empty">Nie można połączyć się z programem: ${esc(e.message)}</div>`; return; }
+  aiPill(); $('#meAv').textContent=initials(S.auth.user?.name||S.settings?.name||S.me||'?');
+  $('#bMe').title=S.me;
+  if(S.mock){ const b=$('#banner'); b.style.display=''; b.textContent='🧪 Tryb przykładowy (--mock): dane testowe, nic nie łączy się z Microsoft – wysyłka i zmiany dzieją się tylko w pamięci programu.'; }
+  renderRoot();
+}
+function renderRoot(){
+  if(S.auth.state!=='ok') return loginView();
+  $('#root').innerHTML=`<div class="ribbon" id="ribbon"></div><div class="app ${S.showAsst?'':'noai'}" id="app">
+    <div class="pane nav" id="nav"></div><div class="pane lst" id="lst"></div><div class="pane read" id="read"></div><div class="pane asst" id="asst"></div></div>`;
+  ribbon(); loadFolders().then(()=>{ if(!S.folder) S.folder=fid('inbox')||S.folders[0]?.id; navView(); loadList(); });
+}
+
+/* ---------- logowanie ---------- */
+function loginView(){
+  const a=S.auth;
+  $('#root').innerHTML=`<div class="login"><div class="box">
+    <div style="font-size:40px">✉</div><h2 style="margin:6px 0 4px">Poczta z asystentem</h2>
+    <div class="mute">Program działa wyłącznie dla konta <b>${esc(a.allowed||S.me)}</b>.</div>
+    <p class="small mute" style="margin:18px 0">Kliknij, zaloguj się na stronie Microsoft (konto założone przez Google przekieruje Cię do Google) i zatwierdź uprawnienia:
+      odczyt i porządkowanie poczty oraz wysyłanie – tylko w Twojej skrzynce. Po zalogowaniu wrócisz tutaj automatycznie.</p>
+    <button class="btn p" id="go">Zaloguj się</button>
+    ${a.error?`<p style="color:var(--bad)">${esc(a.error)}</p>`:''}
+    ${a.cloud&&!a.cloud.configured?`<div class="small" style="text-align:left;margin-top:18px;background:var(--warnbg);color:var(--warn);padding:10px 12px;border-radius:6px">
+      <b>Pierwsza konfiguracja (jednorazowo):</b><ol style="margin:6px 0 0;padding-left:18px">
+      <li>Wejdź na portal.azure.com → <i>Microsoft Entra ID → Rejestracje aplikacji → Nowa rejestracja</i>.</li>
+      <li>Typ kont: <i>Tylko osobiste konta Microsoft</i>. Przekierowanie: platforma <i>Sieć Web</i>, adres:<br><code style="user-select:all">${esc(a.cloud.redirect_uri)}</code></li>
+      <li><i>Certyfikaty i wpisy tajne</i> → nowy wpis tajny. W Heroku (<i>Settings → Config Vars</i>) ustaw <code>MS_CLIENT_ID</code> (identyfikator aplikacji) i <code>MS_CLIENT_SECRET</code> (wartość wpisu tajnego).</li></ol></div>`:''}</div></div>`;
+  $('#go').onclick=async()=>{ try{ const r=await api('/api/login',{}); location.href=r.url; }catch(e){err(e);} };
+}
+
+/* ---------- wstążka ---------- */
+function ribbon(){
+  const has=!!S.sel || S.checked.size>0;
+  const cur=curMsg();
+  $('#ribbon').innerHTML=`
+   <button class="rb prim" data-a="new"><span class="ic">✉</span>Nowa wiadomość</button>
+   <button class="rb" data-a="delete" ${has?'':'disabled'} title="Usuń (Delete)"><span class="ic">🗑</span>Usuń</button>
+   <button class="rb" data-a="archive" ${has?'':'disabled'} title="Archiwizuj (E)"><span class="ic">🗄</span>Archiwizuj</button>
+   ${inTrash()?`<button class="rb" data-a="inbox" ${has?'':'disabled'} title="Przenieś z powrotem do Skrzynki odbiorczej"><span class="ic">↩</span>${isFolder('junkemail')?'To nie jest śmieć':'Przywróć'}</button>`
+     :`<button class="rb" data-a="junk" ${has?'':'disabled'}><span class="ic">⛔</span>Wiadomość-śmieć</button>`}
+   <button class="rb" data-a="move" ${has?'':'disabled'}><span class="ic">📁</span>Przenieś do ▾</button>
+   <span class="vs"></span>
+   <button class="rb" data-a="reply" ${cur?'':'disabled'} title="Ctrl+R"><span class="ic">↩</span>Odpowiedz</button>
+   <button class="rb" data-a="replyAll" ${cur?'':'disabled'} title="Ctrl+Shift+R"><span class="ic">⤶</span>Odpowiedz wszystkim</button>
+   <button class="rb" data-a="forward" ${cur?'':'disabled'} title="Ctrl+F"><span class="ic">↪</span>Przekaż dalej</button>
+   <span class="vs"></span>
+   <button class="rb" data-a="read" ${has?'':'disabled'} title="Ctrl+Q / Ctrl+U"><span class="ic">✉</span>Przeczytane / nieprzeczytane</button>
+   <button class="rb" data-a="flag" ${has?'':'disabled'} title="Insert"><span class="ic flagged">⚑</span>Flaga</button>
+   <span class="vs"></span>
+   <button class="rb" data-a="refresh" title="F5"><span class="ic">⟳</span>Odśwież</button>
+   <button class="rb ${S.showAsst?'on':''}" data-a="asst"><span class="ic">✨</span>Asystent</button>`;
+  $$('#ribbon .rb').forEach(b=>b.onclick=e=>ribbonAct(b.dataset.a,e));
+}
+function targetIds(){
+  if(S.checked.size) return [...S.checked];
+  const it=S.items.find(m=>m.id===S.sel); if(!it) return [];
+  // akcje na zaznaczonej konwersacji obejmują jej wiadomości w bieżącym folderze
+  return S.items.filter(m=>m.conversationId===it.conversationId).map(m=>m.id);
+}
+function curMsg(){ const t=S.thread; if(!t||!t.messages.length) return null;
+  const inc=[...t.messages].reverse().find(m=>!m.isDraft && !isMe(m.from)); return inc||[...t.messages].reverse().find(m=>!m.isDraft)||t.messages[t.messages.length-1]; }
+async function ribbonAct(a,e){
+  if(a==='new') return openCompose({mode:'new'});
+  if(a==='refresh'){ await loadFolders(); navView(); return loadList(); }
+  if(a==='asst'){ S.showAsst=!S.showAsst; try{localStorage.setItem('poczta_asst',S.showAsst?'1':'0');}catch(x){} $('#app').classList.toggle('noai',!S.showAsst); ribbon(); return; }
+  if(['reply','replyAll','forward'].includes(a)){ const m=curMsg(); return m&&openCompose({mode:a,src:m}); }
+  const ids=targetIds(); if(!ids.length) return;
+  if(a==='move') return moveMenu(e.currentTarget,ids);
+  if(a==='read'){ const anyUnread=S.items.some(m=>ids.includes(m.id)&&!m.isRead); return doAction(ids,anyUnread?'read':'unread'); }
+  if(a==='flag'){ const anyFl=S.items.some(m=>ids.includes(m.id)&&m.flag?.flagStatus==='flagged'); return doAction(ids,anyFl?'complete':'flag'); }
+  return doAction(ids,a);
+}
+function moveMenu(anchor,ids){
+  const r=anchor.getBoundingClientRect();
+  menu(r.left,r.bottom+4,S.folders.filter(f=>f.id!==S.folder).map(f=>[`${'&nbsp;'.repeat(f.depth*3)}${FICON[f.wk]||'📁'} ${esc(f.name)}`,()=>doAction(ids,'move',f.id)]));
+}
+const OPS={read:'Oznaczono jako przeczytane',unread:'Oznaczono jako nieprzeczytane',flag:'Oflagowano',unflag:'Usunięto flagę',complete:'Oznaczono jako ukończone',
+  move:'Przeniesiono',delete:'Przeniesiono do Elementów usuniętych',archive:'Zarchiwizowano',junk:'Przeniesiono do wiadomości-śmieci',inbox:'Przeniesiono do Skrzynki odbiorczej'};
+async function doAction(ids,op,folder,quiet){
+  const removes=['move','delete','archive','junk','inbox'].includes(op);
+  // od razu w interfejsie (jak w Outlooku), potem na serwerze
+  const snapshot=S.items.map(m=>({...m}));
+  S.items.forEach(m=>{ if(!ids.includes(m.id)) return; if(op==='read') m.isRead=true; if(op==='unread') m.isRead=false;
+    if(['flag','unflag','complete'].includes(op)) m.flag={flagStatus:{flag:'flagged',unflag:'notFlagged',complete:'complete'}[op]}; });
+  if(removes){ const idx=visible().findIndex(m=>m.id===S.sel); S.items=S.items.filter(m=>!ids.includes(m.id)); S.checked.clear();
+    const v=visible(); if(ids.includes(S.sel)||!v.find(m=>m.id===S.sel)){ const nx=v[Math.min(Math.max(idx,0),v.length-1)]; S.sel=null; S.thread=null; if(nx) return finishAction(ids,op,folder,quiet,snapshot,nx.id); } }
+  return finishAction(ids,op,folder,quiet,snapshot);
+}
+async function finishAction(ids,op,folder,quiet,snapshot,openNext){
+  listView(); ribbon(); if(openNext) openItem(openNext); else if(!S.sel){ readView(); asstView(); }
+  if(S.thread && !removesOp(op)) S.thread.messages.forEach(m=>{ if(ids.includes(m.id)){ if(op==='read')m.isRead=true; if(op==='unread')m.isRead=false; }});
+  // skąd pochodziła każda wiadomość – do „Cofnij” (zapamiętane teraz, nie w chwili kliknięcia)
+  const from=Object.fromEntries(snapshot.filter(m=>ids.includes(m.id)).map(m=>[m.id,m.parentFolderId]));
+  try{ const r=await api('/api/action',{ids,op,folder});
+    if(!quiet) toast(OPS[op]+(ids.length>1?` (${ids.length})`:''), removesOp(op)&&(r.moved||[]).length?'Cofnij':null, ()=>undoMove(r.moved,from));
+    refreshCounts(); }
+  catch(e){ S.items=snapshot; listView(); err(e); }
+}
+const removesOp=op=>['move','delete','archive','junk','inbox'].includes(op);
+async function undoMove(moved,from){
+  // każdą przeniesioną wiadomość (nowe id z Graph) odsyłamy dokładnie do folderu, z którego wyszła
+  toast('Cofanie…'); const byFolder={};
+  moved.forEach(x=>{ const f=from[x.old]; if(f) (byFolder[f]=byFolder[f]||[]).push(x.new); });
+  try{ for(const [f,ids] of Object.entries(byFolder)) await api('/api/action',{ids,op:'move',folder:f});
+    toast('Cofnięto'); loadList(); refreshCounts(); }catch(e){err(e);}
+}
+
+/* ---------- foldery ---------- */
+async function loadFolders(){ try{ S.folders=await api('/api/folders'); }catch(e){ err(e); }
+  const order=['inbox','drafts','sentitems','archive','deleteditems','junkemail','outbox'];
+  S.folders.sort((a,b)=>{ if(a.depth||b.depth) return 0; const x=order.indexOf(a.wk), y=order.indexOf(b.wk); return (x<0?99:x)-(y<0?99:y); });
+  // dzieci zaraz pod rodzicem
+  const byParent={}; S.folders.forEach(f=>(byParent[f.parent]=byParent[f.parent]||[]).push(f));
+  const top=S.folders.filter(f=>!f.depth), out=[]; const rec=f=>{ out.push(f); (byParent[f.id]||[]).forEach(rec); };
+  top.forEach(rec); if(out.length===S.folders.length) S.folders=out;
+}
+async function refreshCounts(){ await loadFolders(); navView(); }
+function navView(){
+  const fav=['inbox','sentitems','drafts'].map(fid).filter(Boolean);
+  const row=(f,pad)=>`<div class="fo ${S.folder===f.id&&!S.q?'on':''}" data-id="${esc(f.id)}" style="padding-left:${12+pad*14}px">
+     <span>${FICON[f.wk]||'📁'}</span><span>${esc(f.name)}</span>${f.wk==='drafts'&&f.total?`<span class="n t">${f.total}</span>`:f.unread&&!['sentitems','deleteditems'].includes(f.wk)?`<span class="n">${f.unread}</span>`:''}</div>`;
+  $('#nav').innerHTML=`<div class="sec">☆ Ulubione</div>${fav.map(id=>row(S.folders.find(f=>f.id===id),0)).join('')}
+    <div class="sec" style="margin-top:8px">▾ ${esc(S.me)}</div>${S.folders.map(f=>row(f,f.depth)).join('')}`;
+  $$('#nav .fo').forEach(e=>{ e.onclick=()=>{ S.folder=e.dataset.id; S.q=''; $('#q').value=''; S.sel=null; S.thread=null; S.checked.clear(); navView(); loadList(); };
+    e.ondragover=ev=>{ev.preventDefault(); e.classList.add('drop');}; e.ondragleave=()=>e.classList.remove('drop');
+    e.ondrop=ev=>{ ev.preventDefault(); e.classList.remove('drop'); const ids=JSON.parse(ev.dataTransfer.getData('text/ids')||'[]'); if(ids.length&&e.dataset.id!==S.folder) doAction(ids,'move',e.dataset.id); }; });
+}
+
+/* ---------- lista ---------- */
+let listSeq=0;
+async function loadList(more){
+  const seq=++listSeq;  // szybkie przełączanie folderów: liczy się tylko ostatnie zapytanie
+  if(!more){ S.items=[]; S.next=''; S.loading=true; listView(); }
+  try{ const qs=more?'next='+encodeURIComponent(S.next):`folder=${encodeURIComponent(S.q?'all':S.folder)}&q=${encodeURIComponent(S.q)}`;
+    const r=await api('/api/messages?'+qs); if(seq!==listSeq) return;
+    S.items=more?S.items.concat(r.items):r.items; S.next=r.next; }
+  catch(e){ if(seq!==listSeq) return; err(e); }
+  S.loading=false; listView();
+  if(!S.sel && !more && innerWidth>1000){ const f=visible()[0]; if(f) openItem(f.id,true); else { readView(); asstView(); } }
+}
+const FILTERS=[['all','Wszystkie'],['unread','Nieprzeczytane'],['flag','Z flagą'],['tome','Do mnie'],['att','Z załącznikami'],['wait','Czekają na odpowiedź']];
+function convs(){
+  // jedna pozycja na konwersację (najnowsza wiadomość), jak „Pokaż jako konwersacje” w Outlooku
+  const by=new Map();
+  for(const m of S.items){ const k=m.conversationId||m.id; const c=by.get(k); if(!c) by.set(k,{...m,_n:1,_unread:!m.isRead,_flag:m.flag?.flagStatus,_att:m.hasAttachments,_ids:[m.id]});
+    else { c._n++; c._unread=c._unread||!m.isRead; c._att=c._att||m.hasAttachments; if(m.flag?.flagStatus==='flagged') c._flag='flagged'; c._ids.push(m.id); } }
+  return [...by.values()];
+}
+function visible(){
+  let v=convs(); const f=S.filter;
+  if(f==='unread') v=v.filter(m=>m._unread); if(f==='flag') v=v.filter(m=>m._flag==='flagged'); if(f==='att') v=v.filter(m=>m._att);
+  if(f==='tome') v=v.filter(m=>(m.toRecipients||[]).some(isMe)); if(f==='wait') v=v.filter(m=>!isMe(m.from)&&!m.isDraft);
+  return v;
+}
+function listView(){
+  const L=$('#lst'); if(!L) return;
+  const f=S.folders.find(x=>x.id===S.folder), v=visible();
+  let html=`<div class="lhd"><h2>${S.q?'🔎 Wyniki: „'+esc(S.q)+'”':(FICON[f?.wk]||'📁')+' '+esc(f?.name||'')}
+     ${S.checked.size?`<span class="small mute" style="font-weight:400">zaznaczono ${S.checked.size} · <a href="#" id="clr">wyczyść</a></span>`:''}</h2>
+     <div class="flt">${FILTERS.map(([k,l])=>`<button data-f="${k}" class="${S.filter===k?'on':''}">${l}</button>`).join('')}</div></div>`;
+  if(S.loading) html+='<div class="empty"><span class="spin"></span> Wczytywanie…</div>';
+  else if(!v.length) html+=`<div class="empty">${S.filter!=='all'?'Brak wiadomości dla tego filtra':'Nic tu nie ma'}</div>`;
+  let g='';
+  for(const m of v){ const gr=S.q?'':groupOf(m.receivedDateTime); if(gr!==g){ g=gr; html+=`<div class="grp">${esc(g)}</div>`; }
+    const sent=['sentitems','drafts'].includes(f?.wk) || isMe(m.from);
+    const who=m.isDraft?'<span style="color:var(--bad)">[Wersja robocza]</span> '+esc((m.toRecipients||[]).map(nm).join(', ')):sent?esc((m.toRecipients||[]).map(nm).join(', ')||'(brak adresata)'):esc(nm(m.from));
+    const who_r=sent&&(m.toRecipients||[])[0]?m.toRecipients[0]:m.from;
+    html+=`<div class="it ${m._unread?'unread':''} ${m.id===S.sel?'on':''}" data-id="${esc(m.id)}" draggable="true">
+      <div class="chk"><input type="checkbox" ${m._ids.some(i=>S.checked.has(i))?'checked':''} title="Zaznacz"></div>${avatar(who_r)}
+      <div class="r1"><span class="who">${who}</span>${m._n>1?`<span class="cnt">${m._n}</span>`:''}<span class="tm">${shortTime(m.receivedDateTime)}</span></div>
+      <div class="sub"><span>${esc(m.subject||'(bez tematu)')}</span><span class="ico">${m._att?'📎':''}${m.importance==='high'?'<b style="color:var(--bad)">!</b>':''}${m._flag==='flagged'?'<span class="flagged">⚑</span>':m._flag==='complete'?'<span class="done-flag">✔</span>':''}</span></div>
+      <div class="pv">${esc(m.bodyPreview||'')}</div>
+      <div class="hov"><button data-h="delete" title="Usuń">🗑</button><button data-h="archive" title="Archiwizuj">🗄</button><button data-h="read" title="Przeczytane/nieprzeczytane">✉</button><button data-h="flag" title="Flaga">⚑</button></div></div>`; }
+  if(S.next && !S.loading) html+='<button class="btn more" id="more">Wczytaj starsze</button>';
+  L.innerHTML=html;
+  L.classList.toggle('multi',S.checked.size>0);
+  $$('#lst .flt button').forEach(b=>b.onclick=()=>{ S.filter=b.dataset.f; listView(); });
+  $('#more')&&($('#more').onclick=()=>loadList(true));
+  $('#clr')&&($('#clr').onclick=e=>{ e.preventDefault(); S.checked.clear(); listView(); ribbon(); });
+  $$('#lst .it').forEach(e=>{ const id=e.dataset.id, c=v.find(x=>x.id===id);
+    e.onclick=ev=>{ if(ev.target.closest('.hov,.chk')) return; if(ev.ctrlKey||ev.metaKey){ toggleCheck(c); return; } openItem(id); };
+    e.querySelector('.chk input').onclick=ev=>{ ev.stopPropagation(); toggleCheck(c); };
+    e.querySelectorAll('.hov button').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); const h=b.dataset.h;
+      if(h==='read') return doAction(c._ids,c._unread?'read':'unread'); if(h==='flag') return doAction(c._ids,c._flag==='flagged'?'complete':'flag'); doAction(c._ids,h); });
+    e.ondragstart=ev=>ev.dataTransfer.setData('text/ids',JSON.stringify(S.checked.size?[...S.checked]:c._ids));
+    e.oncontextmenu=ev=>{ ev.preventDefault(); ctxMenu(ev,c); }; });
+}
+function toggleCheck(c){ const on=c._ids.some(i=>S.checked.has(i)); c._ids.forEach(i=>on?S.checked.delete(i):S.checked.add(i)); listView(); ribbon(); }
+function ctxMenu(ev,c){
+  // odpowiedź tylko wtedy, gdy załadował się właśnie TEN wątek (inaczej mogłaby trafić do poprzedniego)
+  const replyIn=async mode=>{ await openItem(c.id); if(S.thread&&S.thread.messages.some(m=>m.conversationId===c.conversationId)) ribbonAct(mode); };
+  menu(ev.clientX,ev.clientY,[['↩ Odpowiedz',()=>replyIn('reply')],['⤶ Odpowiedz wszystkim',()=>replyIn('replyAll')],
+    ['↪ Przekaż dalej',()=>replyIn('forward')],'-',
+    [c._unread?'✉ Oznacz jako przeczytane':'✉ Oznacz jako nieprzeczytane',()=>doAction(c._ids,c._unread?'read':'unread')],
+    [c._flag==='flagged'?'✔ Oznacz jako ukończone':'⚑ Oflaguj',()=>doAction(c._ids,c._flag==='flagged'?'complete':'flag')],
+    ...(c._flag&&c._flag!=='notFlagged'?[['✕ Wyczyść flagę',()=>doAction(c._ids,'unflag')]]:[]),'-',
+    ['🗄 Archiwizuj',()=>doAction(c._ids,'archive')],['📁 Przenieś do…',()=>moveMenu({getBoundingClientRect:()=>({left:ev.clientX,bottom:ev.clientY})},c._ids)],
+    inTrash()?[isFolder('junkemail')?'↩ To nie jest śmieć – do Skrzynki odbiorczej':'↩ Przywróć do Skrzynki odbiorczej',()=>doAction(c._ids,'inbox')]:['⛔ Wiadomość-śmieć',()=>doAction(c._ids,'junk')],['🗑 Usuń',()=>doAction(c._ids,'delete')],'-',
+    ['🔎 Wszystkie wiadomości od nadawcy',()=>{ S.q=addr(c.from); $('#q').value=S.q; S.sel=null; loadList(); navView(); }]]);
+}
+function menu(x,y,items){
+  closeMenu(); const m=document.createElement('div'); m.className='menu'; m.id='menu';
+  m.innerHTML=items.map((it,i)=>it==='-'?'<hr>':`<div data-i="${i}">${it[0]}</div>`).join(''); document.body.appendChild(m);
+  const r=m.getBoundingClientRect(); m.style.left=Math.min(x,innerWidth-r.width-8)+'px'; m.style.top=Math.min(y,innerHeight-r.height-8)+'px';
+  m.querySelectorAll('div[data-i]').forEach(e=>e.onclick=()=>{ closeMenu(); items[+e.dataset.i][1](); });
+  setTimeout(()=>document.addEventListener('mousedown',outside),0);
+}
+const outside=e=>{ if(!e.target.closest('#menu')) closeMenu(); };
+function closeMenu(){ $('#menu')?.remove(); document.removeEventListener('mousedown',outside); }
+
+/* ---------- wątek ---------- */
+let openSeq=0;
+async function openItem(id,silent){
+  if(S.compose && S.compose.dirty && !confirm('Porzucić niezapisaną wiadomość? (Możesz ją najpierw zapisać jako wersję roboczą.)')) return;
+  S.compose=null; S.sel=id; S.thread=null; S.checked.clear(); listView(); ribbon(); asstView(); $('#app')?.classList.remove('lv');
+  const it=S.items.find(m=>m.id===id); if(!it) return;
+  const seq=++openSeq; $('#read').innerHTML='<div class="empty"><span class="spin"></span> Wczytywanie wątku…</div>';
+  try{ const t=await api(it.conversationId?'/api/thread?cid='+encodeURIComponent(it.conversationId):'/api/thread?mid='+encodeURIComponent(id));
+    if(seq!==openSeq) return; S.thread=t; S.expanded={};
+    // rozwiń: wszystkie nieprzeczytane + najnowszą; pozostałe zwinięte (jak w Outlooku)
+    const ms=t.messages; ms.forEach((m,i)=>{ if(!m.isRead || i===ms.length-1) S.expanded[m.id]=true; });
+    readView(); asstView(); ribbon();
+    // edycja wersji roboczej: otwórz edytor
+    if(it.isDraft){ const dm=ms.find(m=>m.id===id); if(dm) openCompose({mode:'draft',src:dm}); }
+    // oznacz jako przeczytane
+    const unread=ms.flatMap(m=>[...(!m.isRead&&!m.isDraft?[m.id]:[]),...(m.copies||[]).filter(c=>!c.isRead).map(c=>c.id)]);
+    if(unread.length){ setTimeout(()=>{ if(S.thread===t) api('/api/action',{ids:unread,op:'read'}).then(()=>{ S.items.forEach(m=>{ if(unread.includes(m.id)) m.isRead=true; }); listView(); refreshCounts(); }).catch(()=>{}); },800); }
+    if(S.ai.available && !S.ai.error && S.settings.ai_auto && !t.ai && needsReply(t)) runAI(false,true);
+  }catch(e){ if(seq===openSeq) $('#read').innerHTML=`<div class="empty">⚠ ${esc(e.message)}</div>`; }
+}
+const needsReply=t=>{ const ms=t.messages.filter(m=>!m.isDraft); const last=ms[ms.length-1]; return last && !isMe(last.from) && !/noreply|no-reply|newsletter|powiadomien|notification/i.test(addr(last.from)); };
+function iframeDoc(html,showImg){
+  const csp=`default-src 'none'; img-src data: ${showImg?'https: http:':''}; style-src 'unsafe-inline' ${showImg?'https:':''}; font-src data: ${showImg?'https:':''}`;
+  const clean=String(html||'').replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<meta[^>]+http-equiv[^>]*>/gi,'');
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta http-equiv="x-dns-prefetch-control" content="off"><base target="_blank">
+   <style>body{margin:0;font:14px/1.5 "Segoe UI",Calibri,Arial,sans-serif;color:#242424;word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%;height:auto}
+   table{max-width:100%}blockquote{border-left:3px solid #ccc;margin:0 0 0 4px;padding-left:10px;color:#555}pre{white-space:pre-wrap}</style></head><body>${clean}</body></html>`;
+}
+const hasRemote=html=>/<img[^>]+src=["']?https?:/i.test(html||'')||/url\(["']?https?:/i.test(html||'');
+function readView(){
+  const R=$('#read'); if(!R) return; const t=S.thread;
+  if(!t){ R.innerHTML='<div class="empty" style="margin-top:12vh"><div style="font-size:46px">✉</div>Wybierz wiadomość, aby ją przeczytać</div>'; return; }
+  const ms=t.messages, subj=cleanSubj(ms[ms.length-1]?.subject||ms[0]?.subject);
+  const parts=new Set(); ms.forEach(m=>[m.from,...(m.toRecipients||[]),...(m.ccRecipients||[])].forEach(r=>{ if(addr(r)&&!isMe(r)) parts.add(addr(r)); }));
+  const folderName=id=>(S.folders.find(f=>f.id===id)||{}).name||'';
+  R.innerHTML=`<div class="rhd"><h1>${esc(subj||'(bez tematu)')}</h1><div class="meta"><span>${ms.length} ${ms.length===1?'wiadomość':ms.length<5?'wiadomości':'wiadomości'} w wątku</span>
+    <span>·</span><span>${parts.size} ${parts.size===1?'rozmówca':'rozmówców'}</span><span>·</span><a href="#" id="expAll">${ms.every(m=>S.expanded[m.id])?'Zwiń wszystkie':'Rozwiń wszystkie'}</a>
+    <span>·</span><a href="#" id="order">${S.newestFirst?'Najnowsze na górze':'Od najstarszej'}</a></div>
+    ${(()=>{ const tc=ms.flatMap(trashCopies); return tc.length?`<div class="imgbar" style="margin:8px 0 0">⛔ ${tc.length===1?'1 wiadomość':tc.length+' wiadomości'} z tego wątku leży w „${esc(folderNameOf(tc[0].folder))}”.
+      <button id="restAll">↩ Przenieś do Skrzynki odbiorczej</button></div>`:''; })()}</div>
+    <div class="msgs" id="msgs">${(S.newestFirst?[...ms].reverse():ms).map(m=>msgCard(m,folderName(m.parentFolderId))).join('')}<div id="compHost"></div></div>`;
+  $('#expAll').onclick=e=>{ e.preventDefault(); const all=ms.every(m=>S.expanded[m.id]); ms.forEach(m=>S.expanded[m.id]=!all); readView(); };
+  $('#order').onclick=e=>{ e.preventDefault(); S.newestFirst=!S.newestFirst; readView(); };
+  $('#restAll')&&($('#restAll').onclick=async()=>{ const ids=ms.flatMap(trashCopies).map(c=>c.id);
+    try{ await api('/api/action',{ids,op:'inbox'}); toast('Przeniesiono do Skrzynki odbiorczej'+(ids.length>1?` (${ids.length})`:'')); refreshCounts(); if(inTrash()){ S.sel=null; S.thread=null; loadList(); } else reloadThread(); }catch(e){err(e);} });
+  ms.forEach(m=>bindCard(m));
+  if(S.compose) composeView();
+  else { const last=$('#msgs .mc:not(.col)'); }
+}
+function msgCard(m,folder){
+  const exp=!!S.expanded[m.id], out=isMe(m.from);
+  const to=(m.toRecipients||[]).map(nm).join(', '), cc=(m.ccRecipients||[]).map(nm).join(', ');
+  const preview=m.bodyPreview||textOf(m.uniqueBody?.content||m.body?.content).slice(0,160);
+  const atts=(m.attachments||[]).filter(a=>!a.inline);
+  return `<div class="card mc ${exp?'':'col'}" id="m-${esc(m.id)}">
+    <div class="mh" data-tg="1">${avatar(m.from)}
+      <div style="min-width:0"><div class="who">${esc(nm(m.from))} <span>&lt;${esc(addr(m.from))}&gt;</span></div>
+        <div class="to">Do: ${esc(to||'—')}${cc?' · DW: '+esc(cc):''}</div><div class="pv">${esc(preview)}</div></div>
+      <div class="rt"><div class="dt">${esc(longTime(m.sentDateTime||m.receivedDateTime))}</div>
+        <div style="display:flex;gap:4px">${out?'<span class="tag out">wysłana</span>':''}${m.isDraft?'<span class="tag dr">wersja robocza</span>':''}${folder&&!['Skrzynka odbiorcza','Inbox'].includes(folder)?`<span class="tag">${esc(folder)}</span>`:''}${(m.copies||[]).map(c=>`<span class="tag" title="Ta sama wiadomość leży też w tym folderze">kopia: ${esc(folderNameOf(c.folder))}</span>`).join('')}${atts.length?'<span class="tag">📎 '+atts.length+'</span>':''}</div>
+        <div class="acts">${m.isDraft?`<button data-c="edit" title="Edytuj wersję roboczą">✏️</button>`:`<button data-c="reply" title="Odpowiedz">↩</button><button data-c="replyAll" title="Odpowiedz wszystkim">⤶</button><button data-c="forward" title="Przekaż dalej">↪</button>`}<button data-c="more" title="Więcej">⋯</button></div></div></div>
+    <div class="mb">${atts.length?`<div class="atts">${atts.map(a=>`<a class="att" target="_blank" rel="noopener" href="/api/attachment?mid=${encodeURIComponent(m.id)}&aid=${encodeURIComponent(a.id)}&t=${TOKEN}" title="Pobierz ${esc(a.name)}">
+        <span style="font-size:20px">${fileIco(a.name)}</span><span style="min-width:0;display:flex;flex-direction:column"><b>${esc(a.name)}</b><small>${size(a.size)}</small></span></a>`).join('')}
+        ${atts.length>1?'':''}</div>`:''}
+      ${exp&&hasRemote(m.body?.content)&&!S.images[m.id]?`<div class="imgbar">🛡 Zablokowano obrazy z internetu, aby chronić prywatność. <button data-c="img">Pokaż obrazy</button></div>`:''}
+      ${exp?`<iframe sandbox="allow-same-origin" title="Treść wiadomości" loading="lazy"></iframe>`:''}
+      ${exp&&m.uniqueBody&&m.body&&textOf(m.body.content).length>textOf(m.uniqueBody.content).length+40?`<button class="qt" data-c="quote">${S.quotes[m.id]?'▴ Ukryj cytowany tekst':'⋯ Pokaż cytowany tekst'}</button>`:''}</div></div>`;
+}
+function bindCard(m){
+  const el=document.getElementById('m-'+m.id); if(!el) return;
+  el.querySelector('.mh').onclick=ev=>{ if(ev.target.closest('.acts')) return; S.expanded[m.id]=!S.expanded[m.id]; rerenderCard(m); };
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=ev=>{ ev.stopPropagation(); const c=b.dataset.c;
+    if(c==='img'){ S.images[m.id]=true; return rerenderCard(m); }
+    if(c==='quote'){ S.quotes[m.id]=!S.quotes[m.id]; return rerenderCard(m); }
+    if(c==='edit') return openCompose({mode:'draft',src:m});
+    if(c==='more'){ const r=b.getBoundingClientRect(); return menu(r.left-150,r.bottom+4,[
+      ['🖨 Drukuj',()=>printMsg(m)],['📋 Kopiuj treść',()=>{ navigator.clipboard.writeText(textOf(m.body?.content)); toast('Skopiowano treść'); }],
+      [m.isRead?'✉ Oznacz jako nieprzeczytane':'✉ Oznacz jako przeczytane',()=>doAction([m.id],m.isRead?'unread':'read')],
+      ['⚑ Oflaguj tę wiadomość',()=>doAction([m.id],'flag')],['🗑 Usuń tę wiadomość',()=>{ doAction([m.id],'delete'); S.thread.messages=S.thread.messages.filter(x=>x.id!==m.id); readView(); }],
+      ...trashCopies(m).map(c=>[`↩ Przywróć z „${esc(folderNameOf(c.folder))}” do Skrzynki odbiorczej`,()=>restoreCopy(c)]),
+      ['🔎 Pokaż nagłówki odbiorców',()=>alert(`Od: ${addr(m.from)}\nDo: ${(m.toRecipients||[]).map(addr).join(', ')}\nDW: ${(m.ccRecipients||[]).map(addr).join(', ')}\nUDW: ${(m.bccRecipients||[]).map(addr).join(', ')}\nOdpowiedź do: ${(m.replyTo||[]).map(addr).join(', ')}\nData: ${m.sentDateTime}`)]]); }
+    openCompose({mode:c,src:m}); });
+  const fr=el.querySelector('iframe');
+  if(fr){ const html=(S.quotes[m.id]||!m.uniqueBody)?m.body?.content:m.uniqueBody.content;
+    fr.srcdoc=iframeDoc(m.body?.contentType==='text'?`<pre>${esc(html)}</pre>`:html, S.images[m.id]);
+    fr.onload=()=>{ try{ const fit=()=>{ if(!fr.isConnected||!fr.contentDocument) return; fr.style.height=(fr.contentDocument.documentElement.scrollHeight+4)+'px'; }; fit(); setTimeout(fit,300); setTimeout(fit,1500);
+      if(document.documentElement.dataset.theme==='dark'||(!document.documentElement.dataset.theme&&matchMedia('(prefers-color-scheme: dark)').matches)) fr.style.background='#fff';
+      // linki z maila: nowa karta bez dostępu do programu (noopener), mailto: otwiera nową wiadomość
+      fr.contentDocument.addEventListener('click',ev=>{ const a=ev.target.closest&&ev.target.closest('a[href]'); if(!a) return; ev.preventDefault();
+        const u=a.href; if(/^mailto:/i.test(u)){ const to=decodeURIComponent(u.slice(7).split('?')[0]); openCompose({mode:'new',to:to.split(/[,;]/).map(x=>x.trim().toLowerCase()).filter(Boolean)}); }
+        else if(/^https?:/i.test(u)) window.open(u,'_blank','noopener,noreferrer'); }); }catch(e){} }; }
+}
+function rerenderCard(m){ const el=document.getElementById('m-'+m.id); const folder=(S.folders.find(f=>f.id===m.parentFolderId)||{}).name||'';
+  el.outerHTML=msgCard(m,folder); bindCard(m); }
+function printMsg(m){ const w=window.open('','_blank'); if(!w) return; w.document.write(`<title>${esc(m.subject)}</title><h3>${esc(m.subject)}</h3><p>Od: ${esc(nm(m.from))} &lt;${esc(addr(m.from))}&gt;<br>Data: ${esc(longTime(m.sentDateTime))}<br>Do: ${esc((m.toRecipients||[]).map(addr).join(', '))}</p><hr><pre style="white-space:pre-wrap;font-family:inherit">${esc(textOf(m.body?.content))}</pre>`); w.document.close(); w.print(); }
+function scrollToMsg(id){ if(!S.expanded[id]){ S.expanded[id]=true; const m=S.thread.messages.find(x=>x.id===id); m&&rerenderCard(m); }
+  const el=document.getElementById('m-'+id); if(el){ el.scrollIntoView({behavior:'smooth',block:'start'}); el.classList.add('hl'); setTimeout(()=>el.classList.remove('hl'),1500); } }
+
+/* ---------- edytor wiadomości ---------- */
+function signatureHtml(short){ const s=S.settings.signature||''; return s?'<br><br>'+esc(short?s.split('\n').slice(0,2).join('\n'):s).replace(/\n/g,'<br>'):''; }
+function openCompose(o){
+  if(S.compose && S.compose.dirty && !confirm('Porzucić bieżącą wiadomość?')) return;
+  const m=o.src, mode=o.mode, C={mode,origMode:mode,mid:m?.id,to:[...(o.to||[])],cc:[],bcc:[],subject:'',html:'',atts:[],existing:[],importance:'normal',dirty:false,draftId:null};
+  if(mode==='reply'){ C.to=[isMe(m.from)?addr((m.toRecipients||[])[0]):addr((m.replyTo||[])[0])||addr(m.from)].filter(Boolean); }
+  if(mode==='replyAll'){ const base=isMe(m.from)?(m.toRecipients||[]).map(addr):[addr((m.replyTo||[])[0])||addr(m.from),...(m.toRecipients||[]).map(addr)];
+    C.to=[...new Set(base.filter(a=>a&&!S.mine.includes(a)))]; C.cc=[...new Set((m.ccRecipients||[]).map(addr).filter(a=>a&&!S.mine.includes(a)&&!C.to.includes(a)))]; }
+  if(['reply','replyAll'].includes(mode)) C.subject='RE: '+cleanSubj(m.subject);
+  if(mode==='forward'){ C.subject='PD: '+cleanSubj(m.subject); }
+  if(mode==='draft'){ Object.assign(C,{draftId:m.id,to:(m.toRecipients||[]).map(addr),cc:(m.ccRecipients||[]).map(addr),bcc:(m.bccRecipients||[]).map(addr),
+    subject:m.subject||'',html:sanitizeHtml(m.body?.content||''),existing:(m.attachments||[]).filter(a=>!a.inline),importance:m.importance||'normal'}); }
+  if(mode!=='draft') C.html=(o.text?esc(o.text).replace(/\n/g,'<br>'):'')+(o.text&&/pozdrawiam|z poważaniem/i.test(o.text)?'':signatureHtml(['reply','replyAll'].includes(mode)));
+  if(mode==='new'&&!S.thread){ S.sel=null; }
+  S.compose=C;
+  if(mode==='new'){ S.thread=null; S.sel=null; listView(); asstView(); const R=$('#read'); R.innerHTML='<div class="msgs"><div id="compHost"></div></div>'; }
+  else if(!$('#compHost')) readView();
+  composeView(); ribbon();
+}
+function composeView(){
+  const C=S.compose, host=$('#compHost'); if(!host||!C) return;
+  const title={new:'Nowa wiadomość',reply:'Odpowiedź',replyAll:'Odpowiedź do wszystkich',forward:'Przekazanie dalej',draft:'Wersja robocza'}[C.mode];
+  host.innerHTML=`<div class="card comp" id="comp">
+    <div class="row" style="justify-content:space-between"><b>${title}</b><span class="small mute">${C.mode!=='new'&&C.mode!=='draft'?'Cytowana wiadomość zostanie dołączona automatycznie':''}</span></div>
+    ${['to','cc','bcc'].map(k=>`<div class="row" ${k==='bcc'&&!C.bcc.length&&!C.showBcc?'style="display:none"':''} id="row-${k}"><label>${{to:'Do',cc:'DW',bcc:'UDW'}[k]}</label><div class="rcp" data-k="${k}">
+      ${C[k].map((a,i)=>`<span class="chip ${/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)?'':'bad'}">${esc(a)}<button data-rm="${i}" title="Usuń">×</button></span>`).join('')}
+      <input class="ri" data-k="${k}" list="contacts" placeholder="${k==='to'&&!C.to.length?'Adres e-mail, Enter lub przecinek':''}"></div>${k==='to'?`<a href="#" id="showBcc" class="small">UDW</a>`:''}</div>`).join('')}
+    <datalist id="contacts">${knownContacts().map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
+    <div class="row"><label>Temat</label><input class="subj" id="subj" value="${esc(C.subject)}"></div>
+    <div class="tb"><button data-x="bold" title="Pogrubienie (Ctrl+B)"><b>B</b></button><button data-x="italic" title="Kursywa"><i>I</i></button><button data-x="underline" title="Podkreślenie"><u>U</u></button>
+      <span class="vs"></span><button data-x="insertUnorderedList" title="Lista">•≡</button><button data-x="insertOrderedList" title="Lista numerowana">1≡</button>
+      <button data-x="link" title="Wstaw link">🔗</button><button data-x="removeFormat" title="Wyczyść formatowanie">⌫</button><span class="vs"></span>
+      <button data-x="attach" title="Dołącz plik">📎 Dołącz</button><button data-x="sig" title="Wstaw podpis">✍ Podpis</button>
+      <button data-x="imp" title="Ważność wysoka" style="${C.importance==='high'?'color:var(--bad);font-weight:700':''}">❗</button><input type="file" id="file" multiple hidden></div>
+    <div class="atts" style="padding:0 14px" id="catts"></div>
+    <div class="ed" id="ed" contenteditable="true" data-ph="Napisz wiadomość…"></div>
+    <div class="aibar">✨ <button class="btn s" data-ai="Popraw styl i błędy, zachowaj sens">Popraw</button><button class="btn s" data-ai="Skróć, zostaw tylko to, co ważne">Skróć</button>
+      <button class="btn s" data-ai="Napisz bardziej formalnie i uprzejmie">Formalniej</button><button class="btn s" data-ai="Napisz cieplej, mniej oficjalnie">Swobodniej</button>
+      <button class="btn s" data-ai="Przetłumacz na angielski (zachowaj układ)">EN</button><button class="btn s" data-ai="Przetłumacz na niemiecki (zachowaj układ)">DE</button>
+      <input id="aiInstr" placeholder="Własne polecenie, np. „dopisz, że wyślemy próbki w piątek”"><button class="btn s" id="aiGo">Zastosuj</button>
+      <button class="btn s" id="aiUndo" style="display:none">↺ Cofnij</button></div>
+    <div class="ft"><button class="btn p" id="send">➤ Wyślij</button><button class="btn" id="saveD">💾 Zapisz wersję roboczą</button><button class="btn" id="disc">Odrzuć</button>
+      <span class="small mute" id="cstat"></span><span class="small mute" style="margin-left:auto">Ctrl+Enter – wyślij</span></div></div>`;
+  const ed=$('#ed'); ed.innerHTML=C.html; markHoles(ed);
+  const dirty=()=>{ C.dirty=true; };
+  ed.oninput=()=>{ C.html=ed.innerHTML; dirty(); };
+  $('#subj').oninput=e=>{ C.subject=e.target.value; dirty(); };
+  $$('#comp .rcp').forEach(box=>{ const k=box.dataset.k, inp=box.querySelector('input');
+    const commit=()=>{ const vals=inp.value.split(/[,;\s]+/).map(s=>s.trim().replace(/^.*<|>$/g,'').toLowerCase()).filter(Boolean); if(vals.length){ C[k].push(...vals); inp.value=''; dirty(); composeKeep(); } };
+    inp.onkeydown=e=>{ if(['Enter',',',';','Tab'].includes(e.key)&&inp.value.trim()){ e.preventDefault(); commit(); } else if(e.key==='Backspace'&&!inp.value&&C[k].length){ C[k].pop(); composeKeep(); } };
+    inp.onblur=()=>{ if(inp.value.trim()) commit(); }; inp.onchange=()=>{ if(inp.value.includes('@')) commit(); };
+    box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{ C[k].splice(+b.dataset.rm,1); dirty(); composeKeep(); }); });
+  $('#showBcc').onclick=e=>{ e.preventDefault(); C.showBcc=true; $('#row-bcc').style.display=''; };
+  $$('#comp .tb [data-x]').forEach(b=>b.onclick=()=>{ const x=b.dataset.x; ed.focus();
+    if(x==='link'){ const u=prompt('Adres linku:','https://'); if(u&&/^(https?:|mailto:)/i.test(u)) document.execCommand('createLink',false,u); }
+    else if(x==='attach') $('#file').click();
+    else if(x==='sig'){ document.execCommand('insertHTML',false,signatureHtml(false)); }
+    else if(x==='imp'){ C.importance=C.importance==='high'?'normal':'high'; b.style.cssText=C.importance==='high'?'color:var(--bad);font-weight:700':''; toast(C.importance==='high'?'Ważność: wysoka':'Ważność: normalna'); }
+    else document.execCommand(x,false,null); C.html=ed.innerHTML; dirty(); });
+  $('#file').onchange=async e=>{ for(const f of e.target.files){ if(f.size>140e6){ toast('Plik za duży: '+f.name); continue; }
+      const b64=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(String(fr.result).split(',')[1]); fr.readAsDataURL(f); });
+      C.atts.push({name:f.name,contentType:f.type||'application/octet-stream',b64,size:f.size}); } e.target.value=''; dirty(); attsView(); };
+  ed.ondragover=e=>e.preventDefault(); ed.ondrop=e=>{ if(e.dataTransfer.files.length){ e.preventDefault(); $('#file').files=e.dataTransfer.files; $('#file').onchange({target:$('#file')}); } };
+  attsView();
+  $$('#comp [data-ai]').forEach(b=>b.onclick=()=>aiRewrite(b.dataset.ai));
+  $('#aiGo').onclick=()=>{ const v=$('#aiInstr').value.trim(); if(v) aiRewrite(v); };
+  $('#aiInstr').onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#aiGo').click(); } };
+  $('#send').onclick=()=>sendCompose(true); $('#saveD').onclick=()=>sendCompose(false);
+  $('#disc').onclick=async()=>{ const did=C.draftId;
+    if((C.dirty||did)&&!confirm(did?'Odrzucić wiadomość? Wersja robocza trafi do Elementów usuniętych.':'Odrzucić tę wiadomość?')) return;
+    S.compose=null; readView();
+    if(did){ try{ await api('/api/discard',{id:did}); toast('Odrzucono wersję roboczą'); refreshCounts(); if(isFolder('drafts')) loadList(); }catch(e){err(e);} } };
+  if(!C._focused){ C._focused=true; setTimeout(()=>{ host.scrollIntoView({behavior:'smooth',block:'start'}); (C.to.length?ed:host.querySelector('.ri')).focus(); },50); }
+}
+function composeKeep(){ const ed=$('#ed'); if(ed) S.compose.html=ed.innerHTML; composeView(); }
+function attsView(){ const C=S.compose, el=$('#catts'); if(!el) return;
+  el.innerHTML=[...C.existing.map((a,i)=>`<span class="att"><span>${fileIco(a.name)}</span><b>${esc(a.name)}</b><small>${size(a.size)}</small><button class="btn s" data-re="${i}" title="Usuń">×</button></span>`),
+    ...C.atts.map((a,i)=>`<span class="att"><span>${fileIco(a.name)}</span><b>${esc(a.name)}</b><small>${size(a.size)}</small><button class="btn s" data-ra="${i}" title="Usuń">×</button></span>`)].join('');
+  el.style.padding=el.innerHTML?'8px 14px 0':'0 14px';
+  el.querySelectorAll('[data-ra]').forEach(b=>b.onclick=()=>{ C.atts.splice(+b.dataset.ra,1); attsView(); });
+  el.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{ (C.removed=C.removed||[]).push(C.existing[+b.dataset.re].id); C.existing.splice(+b.dataset.re,1); attsView(); }); }
+function knownContacts(){ const s=new Set(); S.items.forEach(m=>[m.from,...(m.toRecipients||[])].forEach(r=>{ const a=addr(r); if(a&&!S.mine.includes(a)) s.add(a); }));
+  (S.thread?.messages||[]).forEach(m=>[m.from,...(m.toRecipients||[]),...(m.ccRecipients||[])].forEach(r=>{ const a=addr(r); if(a&&!S.mine.includes(a)) s.add(a); })); return [...s].slice(0,300); }
+function markHoles(ed){ // pola [[...]] z propozycji AI – podświetlone (tylko w tekście, nigdy w atrybutach)
+  const w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT), nodes=[];
+  while(w.nextNode()){ const n=w.currentNode; if(/\[\[.*?\]\]/.test(n.nodeValue)&&!n.parentElement.closest('.hole')) nodes.push(n); }
+  for(const n of nodes){ const frag=document.createDocumentFragment(); let last=0;
+    for(const mt of n.nodeValue.matchAll(/\[\[.*?\]\]/g)){ frag.append(n.nodeValue.slice(last,mt.index)); const sp=document.createElement('span'); sp.className='hole'; sp.textContent=mt[0]; frag.append(sp); last=mt.index+mt[0].length; }
+    frag.append(n.nodeValue.slice(last)); n.replaceWith(frag); } }
+function editorHtml(ed){ // treść do wysłania: bez podświetleń pól i z przywróconymi obrazkami z cytatu
+  const x=ed.cloneNode(true); x.querySelectorAll('span.hole').forEach(sp=>sp.replaceWith(sp.textContent));
+  x.querySelectorAll('img[data-poczta-src]').forEach(im=>{ im.setAttribute('src',im.getAttribute('data-poczta-src')); im.removeAttribute('data-poczta-src'); });
+  return x.innerHTML; }
+function adoptDraft(C,msg){ // edytor przejmuje zapisaną wersję roboczą: pełna treść (z cytatem) i jej załączniki
+  C.html=sanitizeHtml(msg.body?.content||''); C.existing=(msg.attachments||[]).filter(a=>!a.inline);
+  const have=new Set(C.existing.map(a=>a.name)); C.atts=C.atts.filter(a=>!have.has(a.name)); C.removed=[]; C.mode='draft'; C.draftId=msg.id; }
+let toastPinned=false;
+async function sendCompose(send){
+  const C=S.compose, ed=$('#ed'); if(!C||C.busy) return; C.html=ed.innerHTML;
+  ['to','cc','bcc'].forEach(k=>{ const inp=document.querySelector(`#comp .ri[data-k="${k}"]`); if(inp&&inp.value.trim()){ C[k].push(...inp.value.split(/[,;\s]+/).filter(Boolean).map(s=>s.toLowerCase())); inp.value=''; } });
+  const all=[...C.to,...C.cc,...C.bcc], bad=all.filter(a=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a));
+  if(send){
+    if(!C.to.length&&!C.cc.length&&!C.bcc.length) return toast('Dodaj co najmniej jednego adresata');
+    if(bad.length) return toast('Nieprawidłowy adres: '+bad.join(', '));
+    if(/\[\[.*?\]\]/.test(textOf(C.html))) { if(!confirm('W treści zostały pola [[…]] do uzupełnienia. Wysłać mimo to?')) return; }
+    if(!C.subject.trim() && !confirm('Wiadomość nie ma tematu. Wysłać?')) return;
+    if(/załącz|w załączniku|attach/i.test(textOf(C.html).split(/\n(?:Od|From):/)[0]) && !C.atts.length && !C.existing.length && C.origMode!=='forward' && !confirm('W treści jest mowa o załączniku, ale nic nie dołączono. Wysłać mimo to?')) return;
+  }
+  const busy=on=>{ C.busy=on; S.sending=on; ['#send','#saveD'].forEach(q=>{ const b=$(q); if(b) b.disabled=on; }); };
+  const go=async()=>{ busy(true); $('#cstat')&&($('#cstat').innerHTML='<span class="spin"></span> '+(send?'Wysyłanie…':'Zapisywanie…'));
+    const html=`<div style="font-family:Aptos,Calibri,Arial,sans-serif;font-size:11pt">${editorHtml(ed)}</div>`;
+    const payload={mode:C.mode==='draft'?'draft':C.mode,mid:C.mid,to:C.to,cc:C.cc,bcc:C.bcc,subject:C.subject,html,importance:C.importance,
+      attachments:C.atts.map(a=>({name:a.name,contentType:a.contentType,b64:a.b64})),remove_attachments:C.removed||[],draft_id:C.draftId,send};
+    try{ const r=await api('/api/send',payload);
+      if(send){ toast('✔ Wysłano'+(C.to[0]?' do '+C.to[0]+(all.length>1?` (+${all.length-1})`:''):'')); if(S.compose===C) S.compose=null; if(S.thread) reloadThread(); else readView(); refreshCounts(); if(isFolder('drafts')||isFolder('sentitems')) loadList(); }
+      else { if(r.draft) adoptDraft(C,r.draft); else { C.draftId=r.id; C.atts=[]; C.removed=[]; C.mode='draft'; } C.dirty=false;
+        if(S.compose===C) composeView(); toast('💾 Zapisano w Wersjach roboczych'); $('#cstat')&&($('#cstat').textContent='Zapisano '+new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})); refreshCounts(); } }
+    catch(e){
+      // nic nie ginie: edytor wraca, a jeśli wersja robocza już powstała – kolejna próba użyje jej zamiast tworzyć nową
+      if(e.data?.draft_id){ try{ const t=await api('/api/thread?mid='+encodeURIComponent(e.data.draft_id)); adoptDraft(C,t.messages[0]); }catch(x){ C.draftId=e.data.draft_id; C.mode='draft'; C.atts=[]; } }
+      if(S.compose!==C){ S.compose=C; if(!$('#compHost')) readView(); }
+      composeView(); $('#cstat')&&($('#cstat').textContent='');
+      toast('⚠ Nie wysłano: '+e.message+' – wiadomość jest w edytorze, spróbuj ponownie.',null,null,8000); }
+    finally{ busy(false); } };
+  if(!send) return go();
+  // „Cofnij wysyłanie” jak w Outlooku: wiadomość odchodzi po kilku sekundach
+  const sec=+S.settings.undo_seconds||0; if(!sec) return go();
+  busy(true); S.compose=null; readView();
+  let cancelled=false; toast(`Wysyłanie za ${sec} s…`,'Cofnij',()=>{ cancelled=true; toastPinned=false; busy(false); S.compose=C; if(!$('#compHost')) readView(); composeView(); toast('Wysyłanie anulowane'); },sec*1000,true);
+  toastPinned=true;
+  // edytor zniknął z ekranu, ale „ed” nadal trzyma jego treść – z niej powstaje wysyłany HTML
+  setTimeout(()=>{ if(cancelled) return; toastPinned=false; hideToast(); busy(false); go(); },sec*1000);
+}
+const isFolder=wk=>(S.folders.find(f=>f.id===S.folder)||{}).wk===wk;
+const inTrash=()=>isFolder('junkemail')||isFolder('deleteditems');
+const folderNameOf=id=>(S.folders.find(f=>f.id===id)||{}).name||'inny folder';
+const TRASH=['junkemail','deleteditems'];
+const inTrashFolder=id=>TRASH.includes((S.folders.find(f=>f.id===id)||{}).wk);
+// wiadomości do przywrócenia: tylko te, których żadna kopia nie leży poza Śmieciami/Usuniętymi (duplikaty pomijamy)
+const trashCopies=m=>inTrashFolder(m.parentFolderId)?[{id:m.id,folder:m.parentFolderId}]:[];
+async function restoreCopy(c){ try{ await api('/api/action',{ids:[c.id],op:'inbox'}); toast('Przeniesiono do Skrzynki odbiorczej'); refreshCounts(); if(inTrash()) loadList(); reloadThread(); }catch(e){err(e);} }
+async function reloadThread(){ if(!S.thread) return; try{ const t=await api('/api/thread?cid='+encodeURIComponent(S.thread.cid)); const ex=S.expanded; S.thread=t;
+  t.messages.forEach((m,i)=>{ if(i===t.messages.length-1) ex[m.id]=true; }); S.expanded=ex; readView(); asstView(); }catch(e){err(e);} }
+let undoText=null;
+async function aiRewrite(instr){
+  if(!S.ai.available) return toast('AI niedostępne: '+S.ai.error,null,null,6000);
+  const ed=$('#ed'), C=S.compose; const text=ed.innerText.trim(); if(!text) return toast('Najpierw napisz treść (albo użyj propozycji asystenta)');
+  $('#cstat').innerHTML='<span class="spin"></span> Asystent pisze…'; $$('#comp .aibar button').forEach(b=>b.disabled=true);
+  try{ const r=await api('/api/ai/rewrite',{text,instruction:instr,cid:S.thread?.cid}); undoText=ed.innerHTML;
+    ed.innerHTML=esc(r.text).replace(/\n/g,'<br>'); markHoles(ed); C.html=ed.innerHTML; C.dirty=true; $('#aiUndo').style.display=''; $('#aiUndo').onclick=()=>{ ed.innerHTML=undoText; C.html=undoText; $('#aiUndo').style.display='none'; };
+    $('#cstat').textContent='✨ Zmieniono: '+instr; }
+  catch(e){ $('#cstat').textContent=''; err(e); }
+  $$('#comp .aibar button').forEach(b=>b.disabled=false);
+}
+
+/* ---------- asystent ---------- */
+const aiBusy=new Set();  // wątki (cid), dla których trwa analiza
+function threadStatus(t){
+  const ms=t.messages.filter(m=>!m.isDraft); if(!ms.length) return {cls:'info',txt:'Tylko wersja robocza.'};
+  const last=ms[ms.length-1], lastIn=[...ms].reverse().find(m=>!isMe(m.from)), lastOut=[...ms].reverse().find(m=>isMe(m.from));
+  const drafts=t.messages.filter(m=>m.isDraft);
+  if(!isMe(last.from)){
+    if(/noreply|no-reply|newsletter|notification|powiadomien/i.test(addr(last.from))) return {cls:'info',txt:'Wiadomość automatyczna – zwykle nie wymaga odpowiedzi.'};
+    const firstWaiting=ms.slice(lastOut?ms.indexOf(lastOut)+1:0)[0]; const h=(Date.now()-d(firstWaiting.receivedDateTime))/36e5;
+    const n=ms.length-(lastOut?ms.indexOf(lastOut)+1:0);
+    return {cls:h>24?'urgent':'wait',txt:`<b>${esc(nm(last.from))}</b> czeka na Twoją odpowiedź od <b>${ago(firstWaiting.receivedDateTime)}</b>${n>1?` (${n} wiadomości bez odpowiedzi${/przypomin|ponawiam|pilne|czekam/i.test(textOf(last.uniqueBody?.content))?', w tym ponaglenie':''})`:''}.${drafts.length?' Masz zapisaną wersję roboczą.':''}`};
+  }
+  const h=(Date.now()-d(last.sentDateTime))/36e5;
+  return {cls:h>72?'wait':'ok',txt:`Odpowiedziałeś ${ago(last.sentDateTime)} temu – czekasz na ${esc(nm((last.toRecipients||[])[0]))}.${h>72?' Może warto się przypomnieć?':''}`};
+}
+function asstView(){
+  const P=$('#asst'); if(!P) return; const t=S.thread;
+  if(!t){ P.innerHTML='<div class="ah">✨ Asystent</div><div class="empty">Otwórz wątek – asystent pokaże stan rozmowy, otwarte pytania, ważne dane, historię kontaktu i propozycję odpowiedzi.</div>'; return; }
+  const st=threadStatus(t), ms=t.messages, h=t.heur, ai=t.ai;
+  const other=(()=>{ const last=[...ms].reverse().find(m=>!isMe(m.from)); return last?last.from:(ms[0].toRecipients||[])[0]; })();
+  const allAtts=ms.flatMap(m=>(m.attachments||[]).filter(a=>!a.inline).map(a=>({...a,mid:m.id,from:m.from,date:m.sentDateTime})));
+  const tasks=t.tasks||{};
+  const aiTasks=(ai?.do_zrobienia||[]); const ownTasks=tasks._own||[];
+  P.innerHTML=`<div class="ah">✨ Asystent <span class="small mute" style="font-weight:400;margin-left:auto">${S.ai.available?'AI + reguły':'reguły (bez AI)'}</span></div>
+   <div class="sec2"><div class="stat ${st.cls}">${st.cls==='urgent'?'⏰':st.cls==='wait'?'⏳':st.cls==='ok'?'✔':'ℹ'} <span>${st.txt}</span></div></div>
+   ${aiSection(ai)}
+   ${!ai&&h.pytania.length?`<div class="sec2"><h3>❓ Pytania bez odpowiedzi (${h.pytania.length})</h3>${h.pytania.map(q=>`<div class="q" data-m="${esc(q.mid)}">${esc(q.pytanie)}<small>${esc(q.kto)}</small></div>`).join('')}</div>`:''}
+   <div class="sec2"><h3>✅ Do zrobienia <a href="#" class="x small" id="addTask">+ dodaj</a></h3>
+     ${aiTasks.map((x,i)=>`<label class="task ${tasks['ai'+i]?'dn':''}"><input type="checkbox" data-t="ai${i}" ${tasks['ai'+i]?'checked':''}><span>${esc(x)}</span></label>`).join('')}
+     ${ownTasks.map((x,i)=>`<label class="task ${x.done?'dn':''}"><input type="checkbox" data-o="${i}" ${x.done?'checked':''}><span>${esc(x.t)}</span><button class="del" data-od="${i}" title="Usuń">×</button></label>`).join('')}
+     ${!aiTasks.length&&!ownTasks.length?'<div class="small mute">Brak zadań. Dodaj własne albo przeanalizuj wątek.</div>':''}</div>
+   <div class="sec2"><h3>🕑 Oś wątku (${ms.length})</h3><ul class="tl">${ms.map(m=>`<li data-m="${esc(m.id)}"><span class="d ${isMe(m.from)?'out':''}"></span>
+     <span class="t1">${isMe(m.from)?'Ty':esc(nm(m.from))}${m.isDraft?' (robocza)':''}: <span class="mute">${esc((m.bodyPreview||'').slice(0,70))}</span></span><span class="t2">${shortTime(m.sentDateTime||m.receivedDateTime)}</span></li>`).join('')}</ul></div>
+   ${h.dane.length?`<div class="sec2"><h3>🔢 Dane z wątku <span class="x small mute">kliknij = kopiuj</span></h3><div class="dchips">${h.dane.map(x=>`<span class="dc" data-v="${esc(x.wartosc)}" title="${esc(x.typ)} – kliknij, aby skopiować"><i>${esc(x.typ)}</i>${esc(x.wartosc)}</span>`).join('')}</div></div>`:''}
+   ${allAtts.length?`<div class="sec2"><h3>📎 Załączniki w wątku (${allAtts.length})</h3>${allAtts.map(a=>`<a class="att" target="_blank" rel="noopener" style="margin:4px 0;max-width:100%" href="/api/attachment?mid=${encodeURIComponent(a.mid)}&aid=${encodeURIComponent(a.id)}&t=${TOKEN}"><span style="font-size:18px">${fileIco(a.name)}</span><span style="min-width:0;display:flex;flex-direction:column"><b>${esc(a.name)}</b><small>${esc(nm(a.from))} · ${shortTime(a.date)} · ${size(a.size)}</small></span></a>`).join('')}</div>`:''}
+   ${other?`<div class="sec2"><h3>👤 ${esc(nm(other))}</h3><div class="small"><a href="mailto:${esc(addr(other))}" id="cpyMail">${esc(addr(other))}</a></div>
+     <div id="hist" class="small mute" style="margin-top:6px"><span class="spin"></span> Szukam wcześniejszej korespondencji…</div></div>`:''}
+   <div class="sec2"><h3>📝 Notatki do wątku <span class="x small mute" id="nsaved"></span></h3><textarea class="notes" id="notes" placeholder="Twoje notatki – widoczne tylko dla Ciebie, zapisują się same">${esc(t.notes||'')}</textarea></div>`;
+  P.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>scrollToMsg(e.dataset.m));
+  P.querySelectorAll('.dc').forEach(e=>e.onclick=()=>{ navigator.clipboard.writeText(e.dataset.v); toast('Skopiowano: '+e.dataset.v); });
+  P.querySelectorAll('[data-t]').forEach(c=>c.onchange=()=>{ tasks[c.dataset.t]=c.checked; c.closest('.task').classList.toggle('dn',c.checked); saveTasks(); });
+  P.querySelectorAll('[data-o]').forEach(c=>c.onchange=()=>{ ownTasks[+c.dataset.o].done=c.checked; tasks._own=ownTasks; saveTasks(); asstView(); });
+  P.querySelectorAll('[data-od]').forEach(b=>b.onclick=e=>{ e.preventDefault(); ownTasks.splice(+b.dataset.od,1); tasks._own=ownTasks; saveTasks(); asstView(); });
+  $('#addTask').onclick=e=>{ e.preventDefault(); const v=prompt('Nowe zadanie do tego wątku:'); if(v){ ownTasks.push({t:v,done:false}); tasks._own=ownTasks; t.tasks=tasks; saveTasks(); asstView(); } };
+  let nt; $('#notes').oninput=e=>{ t.notes=e.target.value; clearTimeout(nt); nt=setTimeout(()=>api('/api/notes',{cid:t.cid,notes:t.notes}).then(()=>{ const x=$('#nsaved'); if(x) x.textContent='zapisano'; }).catch(err),600); };
+  bindAI(); if(other) loadHistory(addr(other),t.cid);
+}
+function saveTasks(){ const t=S.thread; api('/api/notes',{cid:t.cid,tasks:t.tasks}).catch(err); }
+const confCls=c=>c>=80?'c-ok':c>=50?'c-warn':'c-bad';
+function aiSection(ai){
+  if(!S.ai.available) return `<div class="sec2"><h3>🧠 Analiza AI</h3><div class="small mute">${esc(S.ai.error)}</div>
+     <div style="margin-top:8px"><button class="btn s" id="tplReply">↩ Odpowiedz z podpisem</button></div></div>`;
+  if(aiBusy.has(S.thread.cid)) return `<div class="sec2"><h3>🧠 Analiza AI</h3><div class="small"><span class="spin"></span> Czytam cały wątek (${S.thread.messages.length} wiad.) i przygotowuję odpowiedź…</div></div>`;
+  if(!ai) return `<div class="sec2"><h3>🧠 Analiza AI</h3><button class="btn p" id="aiRun">✨ Przeanalizuj wątek i zaproponuj odpowiedź</button>
+     <div class="small mute" style="margin-top:6px">Claude Haiku 5.5 przeczyta wszystkie ${S.thread.messages.length} wiadomości (także Twoje wysłane). Zużycie z Twojego planu Claude.</div>
+     ${S.ai.error?`<div class="small" style="color:var(--bad);margin-top:6px">${esc(S.ai.error)} <a href="#" id="aiSet">Otwórz ustawienia</a></div>`:''}</div>`;
+  const V=ai.odpowiedzi||[]; const vi=Math.min(S.thread._v||0,Math.max(0,V.length-1));
+  return `<div class="sec2"><h3>🧠 Streszczenie <span class="x"><span class="conf ${ai.priorytet==='wysoki'?'c-bad':ai.priorytet==='średni'?'c-warn':'c-ok'}">priorytet ${esc(ai.priorytet)}</span></span></h3>
+     <div style="font-size:13.5px">${esc(ai.streszczenie)}</div><div class="small mute" style="margin-top:4px">${esc(ai.status)}</div></div>
+   ${(ai.pytania_otwarte||[]).length?`<div class="sec2"><h3>❓ Otwarte pytania (${ai.pytania_otwarte.length})</h3>${ai.pytania_otwarte.map(q=>`<div class="q">${esc(q.pytanie)}<small>${esc(q.kto)}</small></div>`).join('')}</div>`:''}
+   ${(ai.ustalenia||[]).length||(ai.terminy||[]).length?`<div class="sec2"><h3>📌 Ustalenia i terminy</h3><ul style="margin:0;padding-left:18px;font-size:13.5px">${(ai.ustalenia||[]).map(x=>`<li>${esc(x)}</li>`).join('')}
+      ${(ai.terminy||[]).map(x=>`<li><b>${esc(x.kiedy)}</b> – ${esc(x.co)}</li>`).join('')}</ul></div>`:''}
+   <div class="sec2"><h3>✍ Proponowana odpowiedź ${ai.wymaga_odpowiedzi&&V.length?`<span class="x conf ${confCls(+ai.pewnosc||0)}" title="${esc(ai.powod_pewnosci)}">pewność ${esc(+ai.pewnosc||0)}%</span>`:''}</h3>
+     ${!ai.wymaga_odpowiedzi||!V.length?`<div class="small mute">Nie wymaga odpowiedzi. ${esc(ai.powod_pewnosci||'')}</div>`:`
+     ${V.length>1?`<div class="vtabs">${V.map((v,i)=>`<button data-v="${i}" class="${i===vi?'on':''}">${esc(v.etykieta||'Wersja '+(i+1))}</button>`).join('')}</div>`:''}
+     <div class="draft">${esc(V[vi].tresc).replace(/\[\[(.*?)\]\]/g,'<span class="hole">[[$1]]</span>')}</div>
+     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn p s" id="useR">↩ Użyj w odpowiedzi</button><button class="btn s" id="useRA">⤶ Odpowiedz wszystkim</button>
+       <button class="btn s" id="cpyR">📋 Kopiuj</button></div><div class="small mute" style="margin-top:6px">${esc(ai.powod_pewnosci||'')}</div>`}
+     <div class="small mute" style="margin-top:8px">Analiza z ${esc(shortTime(ai.czas))} · <a href="#" id="aiRe">przeanalizuj ponownie</a></div></div>`;
+}
+function bindAI(){
+  const t=S.thread, ai=t.ai, V=ai?.odpowiedzi||[], vi=()=>Math.min(t._v||0,Math.max(0,V.length-1));
+  $('#aiRun')&&($('#aiRun').onclick=()=>runAI(false));
+  $('#aiSet')&&($('#aiSet').onclick=e=>{ e.preventDefault(); settingsView(); });
+  $('#aiRe')&&($('#aiRe').onclick=e=>{ e.preventDefault(); runAI(true); });
+  $$('#asst .vtabs button').forEach(b=>b.onclick=()=>{ t._v=+b.dataset.v; asstView(); });
+  const use=mode=>{ const m=curMsg(); if(m) openCompose({mode,src:m,text:V[vi()].tresc}); };
+  $('#useR')&&($('#useR').onclick=()=>use('reply')); $('#useRA')&&($('#useRA').onclick=()=>use('replyAll'));
+  $('#cpyR')&&($('#cpyR').onclick=()=>{ navigator.clipboard.writeText(V[vi()].tresc); toast('Skopiowano odpowiedź'); });
+  $('#tplReply')&&($('#tplReply').onclick=()=>{ const m=curMsg(); m&&openCompose({mode:'reply',src:m}); });
+}
+async function runAI(force,auto){
+  const t=S.thread; if(!t||aiBusy.has(t.cid)) return; aiBusy.add(t.cid); asstView();
+  try{ t.ai=await api('/api/ai/analyze',{cid:t.cid,force}); t._v=0; }
+  catch(e){ if(/zalogowany|setup-token/.test(e.message)){ S.ai.error=e.message; aiPill(); } if(!auto) err(e); else toast('Asystent AI: '+e.message,null,null,5000); }
+  aiBusy.delete(t.cid); if(S.thread?.cid===t.cid){ if(t.ai&&S.thread!==t) S.thread.ai=t.ai; asstView(); }
+}
+const histCache={};
+async function loadHistory(email,cid){
+  const el=$('#hist'); if(!el) return;
+  try{ const r=histCache[email]||(histCache[email]=await api('/api/contact?email='+encodeURIComponent(email)));
+    const by=new Map(); r.forEach(m=>{ if(m.conversationId===cid) return; const c=by.get(m.conversationId); if(!c||c.receivedDateTime<m.receivedDateTime) by.set(m.conversationId,m); });
+    const list=[...by.values()].sort((a,b)=>b.receivedDateTime.localeCompare(a.receivedDateTime));
+    if(!$('#hist')) return;
+    $('#hist').outerHTML=`<div style="margin-top:6px"><div class="small mute">${r.length} wiadomości z tą osobą · ${list.length} innych wątków</div>${list.slice(0,12).map(m=>`<div class="hist" data-c="${esc(m.conversationId)}" data-id="${esc(m.id)}"><span class="s">${esc(m.subject||'(bez tematu)')}</span><small>${shortTime(m.receivedDateTime)}</small></div>`).join('')}
+      <a href="#" class="small" id="allFrom">Pokaż wszystkie w wyszukiwaniu →</a></div>`;
+    $$('#asst .hist').forEach(e=>e.onclick=()=>openForeign(e.dataset.id,e.dataset.c,r.find(m=>m.id===e.dataset.id)));
+    $('#allFrom').onclick=e=>{ e.preventDefault(); S.q=email; $('#q').value=email; S.sel=null; navView(); loadList(); };
+  }catch(e){ const x=$('#hist'); if(x) x.textContent='Nie udało się wczytać historii.'; }
+}
+function openForeign(id,cid,m){ if(!S.items.find(x=>x.id===id)&&m) S.items.unshift(m); openItem(id); }
+
+/* ---------- ustawienia, klawiatura ---------- */
+function aiPill(){ const p=$('#aiPill'); if(!S.ai.available){ p.textContent='AI: reguły'; p.title=S.ai.error; return; }
+  p.textContent=S.ai.error?'⚠ AI: zaloguj':S.aiToken?'✨ Claude Haiku 5.5':'✨ AI: dodaj token'; p.title=S.ai.error||('Model '+S.ai.model+' przez Claude Code – zużycie z Twojego planu Claude'); p.style.cursor='pointer'; p.onclick=settingsView; }
+function settingsView(){
+  const s=S.settings, w=document.createElement('div'); w.className='modal';
+  w.innerHTML=`<div class="box"><h2>⚙ Ustawienia</h2>
+    <div class="small mute">Konto: <b>${esc(S.me)}</b>${S.mock?' (tryb przykładowy)':''}</div>
+    <label>Podpis (dodawany do nowych wiadomości i odpowiedzi)</label><textarea id="sSig">${esc(s.signature)}</textarea>
+    <label><input type="checkbox" id="sAuto" ${s.ai_auto?'checked':''}> Automatycznie analizuj wątki czekające na moją odpowiedź (AI)</label>
+    <label><input type="checkbox" id="sKb" ${s.kb?'checked':''}> Asystent korzysta z bazy wiedzy firmy (ceny, czasy realizacji)</label>
+    <label>„Cofnij wysyłanie” – opóźnienie w sekundach (0 = wyłączone)</label><input type="text" id="sUndo" value="${esc(s.undo_seconds)}">
+    <h3 style="margin:18px 0 4px;font-size:15px">✨ AI – Claude (z planu Pro/Max, bez klucza API)</h3>
+    ${S.ai.available?`<div class="small mute">Model: <b>${esc(S.ai.model)}</b> przez Claude Code. Zużycie liczy się w limitach Twojego planu Claude.<br>
+      Token: <b>${S.aiToken?'zapisany':'brak'}</b>. Aby go utworzyć, uruchom raz w terminalu i zaloguj się kontem Claude:</div>
+      <pre style="white-space:pre-wrap;word-break:break-all;background:var(--bg);padding:6px 8px;border-radius:4px;font-size:12px;user-select:all">& "${esc(S.ai.exe)}" setup-token</pre><div class="small mute">(PowerShell; w zwykłym cmd bez znaku &amp; na początku)</div>
+      <label>Wklej token (zaczyna się od sk-ant-oat…)</label><input type="password" id="sTok" autocomplete="off" placeholder="${S.aiToken?'•••••••• (zapisany – wklej nowy, aby zmienić)':''}" style="width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:var(--ink)">
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><button class="btn s" id="sTokSave">Zapisz token</button>${S.aiToken?'<button class="btn s" id="sTokDel">Usuń token</button>':''}<button class="btn s" id="sTest">Testuj połączenie</button><span class="small" id="sTestR"></span></div>`
+    :`<div class="small mute">${esc(S.ai.error)}</div>`}
+    <div style="display:flex;gap:8px;margin-top:18px;justify-content:flex-end">${S.mock?'':'<button class="btn" id="sOut" style="margin-right:auto">Wyloguj</button>'}<button class="btn" id="sX">Anuluj</button><button class="btn p" id="sOk">Zapisz</button></div></div>`;
+  document.body.appendChild(w);
+  w.onclick=e=>{ if(e.target===w) w.remove(); }; $('#sX').onclick=()=>w.remove();
+  $('#sOut')&&($('#sOut').onclick=async()=>{ if(!confirm('Wylogować?')) return; await api('/api/logout',{}); location.reload(); });
+  const saveTok=async v=>{ try{ const r=await api('/api/ai/token',{token:v}); S.aiToken=r.ai_token; $('#sTestR').textContent=v?'Zapisano token':'Usunięto token'; }catch(e){err(e);} };
+  $('#sTokSave')&&($('#sTokSave').onclick=()=>{ const v=$('#sTok').value.trim(); if(v) saveTok(v); });
+  $('#sTokDel')&&($('#sTokDel').onclick=()=>saveTok(''));
+  $('#sTest')&&($('#sTest').onclick=async()=>{ const v=$('#sTok').value.trim(); if(v) await saveTok(v); $('#sTestR').innerHTML='<span class="spin"></span> Łączę z Claude…';
+    try{ const r=await api('/api/ai/test',{}); S.ai.error=''; $('#sTestR').innerHTML='<span style="color:var(--ok)">✔ Działa: '+esc(r.text.slice(0,60))+'</span>'; }
+    catch(e){ S.ai.error=e.message; $('#sTestR').innerHTML='<span style="color:var(--bad)">'+esc(e.message)+'</span>'; } aiPill(); if(S.thread) asstView(); });
+  $('#sOk').onclick=async()=>{ try{ S.settings=await api('/api/settings',{signature:$('#sSig').value,ai_auto:$('#sAuto').checked,kb:$('#sKb').checked,undo_seconds:Math.max(0,Math.min(30,parseInt($('#sUndo').value)||0))}); w.remove(); toast('Zapisano ustawienia'); }catch(e){err(e);} };
+}
+$('#bSet').onclick=settingsView;
+$('#bMe').onclick=e=>{ const r=e.currentTarget.getBoundingClientRect(); menu(r.right-240,r.bottom+4,[[`<b>${esc(S.auth.user?.name||S.me)}</b><br><span class="small mute">${esc(S.me)}</span>`,()=>{}],'-',['⚙ Ustawienia',settingsView],...(S.mock?[]:[['⎋ Wyloguj',async()=>{ await api('/api/logout',{}); location.reload(); }]])]); };
+$('#bTheme').onclick=()=>{ const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); const n=cur==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=n; try{localStorage.setItem('poczta_theme',n);}catch(e){} if(S.thread) readView(); };
+$('#q').onkeydown=e=>{ if(e.key==='Enter'){ S.q=e.target.value.trim(); S.sel=null; S.thread=null; navView(); loadList(); } if(e.key==='Escape'){ e.target.value=''; if(S.q){ S.q=''; navView(); loadList(); } } };
+$('#q').oninput=e=>{ if(!e.target.value&&S.q){ S.q=''; navView(); loadList(); } };
+document.addEventListener('keydown',e=>{
+  const inEdit=e.target.closest('input,textarea,[contenteditable="true"]');
+  if(e.ctrlKey&&e.key==='Enter'&&S.compose&&e.target.closest('#comp')){ e.preventDefault(); return sendCompose(true); }
+  if(inEdit) return;
+  const k=e.key.toLowerCase();
+  if(e.ctrlKey&&k==='n'){ e.preventDefault(); return ribbonAct('new'); }
+  if(e.ctrlKey&&e.shiftKey&&k==='r'){ e.preventDefault(); return ribbonAct('replyAll'); }
+  if(e.ctrlKey&&k==='r'){ e.preventDefault(); return ribbonAct('reply'); }
+  if(e.ctrlKey&&k==='f'){ e.preventDefault(); return ribbonAct('forward'); }
+  if(e.ctrlKey&&k==='q'){ e.preventDefault(); return targetIds().length&&doAction(targetIds(),'read'); }
+  if(e.ctrlKey&&k==='u'){ e.preventDefault(); return targetIds().length&&doAction(targetIds(),'unread'); }
+  if(e.key==='Delete') return ribbonAct('delete');
+  if(e.key==='Insert') return ribbonAct('flag',e);
+  if(k==='e'&&!e.ctrlKey) return ribbonAct('archive');
+  if(e.key==='F5'){ e.preventDefault(); return ribbonAct('refresh'); }
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ const v=visible(), i=v.findIndex(m=>m.id===S.sel); const n=v[Math.max(0,Math.min(v.length-1,i+(e.key==='ArrowDown'?1:-1)))];
+    if(n&&n.id!==S.sel){ e.preventDefault(); openItem(n.id); document.querySelector(`#lst .it[data-id="${CSS.escape(n.id)}"]`)?.scrollIntoView({block:'nearest'}); } }
+  if(e.key==='Escape') closeMenu();
+});
+window.addEventListener('beforeunload',e=>{ if(S.compose&&S.compose.dirty){ e.preventDefault(); e.returnValue=''; } });
+// odświeżanie co 2 minuty (nowe wiadomości, liczniki)
+setInterval(async()=>{ if(S.auth.state!=='ok'||S.compose||S.sending||S.q||document.hidden) return; const before=new Set(S.items.map(m=>m.id));
+  try{ const r=await api('/api/messages?folder='+encodeURIComponent(S.folder)); const fresh=r.items.filter(m=>!before.has(m.id));
+    if(fresh.length){ S.items=fresh.concat(S.items); listView(); refreshCounts(); toast(`📨 Nowe wiadomości: ${fresh.length}`); } }catch(e){} },120000);
+boot();
+</script>
+</body>
+</html>

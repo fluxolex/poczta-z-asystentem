@@ -1,0 +1,13 @@
+# dane i logowania – nigdy do repozytorium
+.data/
+.auth/
+data/
+*.token_cache.json
+claude_token.txt
+*.tmp
+# zależności i pliki tymczasowe
+node_modules/
+__pycache__/
+*.pyc
+.env
+lokalne.env

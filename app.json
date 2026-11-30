@@ -1,0 +1,43 @@
+{
+  "name": "Poczta z asystentem",
+  "description": "Poczta w stylu Outlooka z pełnymi wątkami i asystentem AI (Claude) – dla jednego prywatnego konta Microsoft (outlook.com).",
+  "keywords": ["outlook", "email", "microsoft-graph", "claude"],
+  "buildpacks": [
+    { "url": "heroku/nodejs" },
+    { "url": "heroku/python" }
+  ],
+  "formation": { "web": { "quantity": 1, "size": "basic" } },
+  "env": {
+    "POCZTA_ALLOWED": {
+      "description": "Adresy Twojego konta Microsoft, które mogą się zalogować (po przecinku), np. ja@outlook.com,ja@gmail.com."
+    },
+    "POCZTA_USER_NAME": {
+      "description": "Imię i nazwisko – do podpisu i dla asystenta AI.",
+      "required": false
+    },
+    "POCZTA_AI_CONTEXT": {
+      "description": "Opcjonalnie: kilka słów dla asystenta o tym, czym się zajmujesz (firma, marki).",
+      "required": false
+    },
+    "POCZTA_SECRET": {
+      "description": "Klucz podpisujący sesje logowania (generowany automatycznie).",
+      "generator": "secret"
+    },
+    "MS_CLIENT_ID": {
+      "description": "Identyfikator aplikacji z Azure (Rejestracje aplikacji). Można uzupełnić po wdrożeniu – instrukcja pojawi się na stronie logowania.",
+      "required": false
+    },
+    "MS_CLIENT_SECRET": {
+      "description": "Wpis tajny aplikacji z Azure. Można uzupełnić po wdrożeniu.",
+      "required": false
+    },
+    "CLAUDE_CODE_OAUTH_TOKEN": {
+      "description": "Token z `claude setup-token` (AI z planu Claude, model Haiku 5.5). Bez niego asystent działa bez AI.",
+      "required": false
+    },
+    "POCZTA_AI_MODEL": {
+      "description": "Model Claude dla asystenta.",
+      "value": "claude-haiku-5-5"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "poczta-z-asystentem",
+  "private": true,
+  "description": "Claude Code dla asystenta AI (claude -p) – instalowany przez buildpack heroku/nodejs",
+  "engines": { "node": "22.x" },
+  "dependencies": {
+    "@anthropic-ai/claude-code": "^2.1.332"
+  }
+}
