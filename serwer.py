@@ -1071,6 +1071,10 @@ def make_handler(app):
                 if path == "/api/status":
                     return self.send_json(app.status(self.has_session(), self.base_url()))
                 if path == "/api/login" and not app.mock:
+                    if CLOUD and not PUBLIC_URL.startswith("http://localhost") and not (CLIENT_SECRET and os.environ.get("MS_CLIENT_ID")):
+                        # aplikacja Microsoftu z trybu lokalnego wraca tylko na localhost – w chmurze dałaby błąd redirect_uri
+                        return self.send_json({"error": "Brak MS_CLIENT_ID lub MS_CLIENT_SECRET w ustawieniach Heroku (Config Vars) – "
+                                                        "bez własnej rejestracji w Azure logowanie z internetu nie zadziała."}, 400)
                     return self.send_json({"url": app.auth.start(self.base_url() + ("/" if CLOUD else ""))})
                 if path == "/api/logout" and not app.mock:
                     app.auth.logout()
