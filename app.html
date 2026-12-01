@@ -833,7 +833,7 @@ function openForeign(id,cid,m){ if(!S.items.find(x=>x.id===id)&&m) S.items.unshi
 
 /* ---------- ustawienia, klawiatura ---------- */
 function aiPill(){ const p=$('#aiPill'); if(!S.ai.available){ p.textContent='AI: reguły'; p.title=S.ai.error; return; }
-  p.textContent=S.ai.error?'⚠ AI: zaloguj':S.aiToken?'✨ Claude Haiku 5.5':'✨ AI: dodaj token'; p.title=S.ai.error||('Model '+S.ai.model+' przez Claude Code – zużycie z Twojego planu Claude'); p.style.cursor='pointer'; p.onclick=settingsView; }
+  p.textContent=S.ai.installing?'⏳ AI: instalacja':S.ai.error?'⚠ AI: zaloguj':S.aiToken?'✨ Claude Haiku 5.5':'✨ AI: dodaj token'; p.title=S.ai.error||('Model '+S.ai.model+' przez Claude Code – zużycie z Twojego planu Claude'); p.style.cursor='pointer'; p.onclick=settingsView; }
 function settingsView(){
   const s=S.settings, w=document.createElement('div'); w.className='modal';
   w.innerHTML=`<div class="box"><h2>⚙ Ustawienia</h2>

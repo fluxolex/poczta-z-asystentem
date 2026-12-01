@@ -85,9 +85,45 @@ SESSION_SECRET = (os.environ.get("POCZTA_SECRET") or secrets.token_hex(32)).enco
 SESSION_DAYS = 30
 
 
+CLAUDE_BIN = DATA / "bin" / "claude"  # Claude Code pobrany przez program (Heroku)
+CLAUDE_PKG = "https://registry.npmjs.org/@anthropic-ai/claude-code-linux-x64/latest"
+
+
+def install_claude():
+    """Heroku/Linux bez Node.js: pobiera natywny Claude Code z oficjalnego rejestru npm (pakiet Anthropic),
+    sprawdza sumę SHA-512 podaną przez rejestr i zapisuje plik wykonywalny w DATA/bin."""
+    import hashlib as _h
+    import tarfile
+    meta = requests.get(CLAUDE_PKG, timeout=60).json()
+    url, integrity = meta["dist"]["tarball"], meta["dist"]["integrity"]
+    if not url.startswith("https://registry.npmjs.org/@anthropic-ai/") or not integrity.startswith("sha512-"):
+        raise RuntimeError("Nieoczekiwany adres lub suma pakietu Claude Code")
+    CLAUDE_BIN.parent.mkdir(parents=True, exist_ok=True)
+    tgz = CLAUDE_BIN.with_suffix(".tgz")
+    digest = _h.sha512()
+    with requests.get(url, stream=True, timeout=600) as r, open(tgz, "wb") as fh:
+        r.raise_for_status()
+        for chunk in r.iter_content(1 << 20):
+            digest.update(chunk)
+            fh.write(chunk)
+    if base64.b64encode(digest.digest()).decode() != integrity[len("sha512-"):]:
+        tgz.unlink(missing_ok=True)
+        raise RuntimeError("Suma kontrolna pobranego Claude Code się nie zgadza")
+    tmp = CLAUDE_BIN.with_suffix(".part")
+    with tarfile.open(tgz) as tf:
+        member = next(m for m in tf.getmembers() if m.isfile() and m.name == "package/claude")
+        with tf.extractfile(member) as src, open(tmp, "wb") as dst:
+            shutil.copyfileobj(src, dst, 1 << 20)
+    tgz.unlink(missing_ok=True)
+    os.chmod(tmp, 0o755)
+    tmp.replace(CLAUDE_BIN)
+    return str(CLAUDE_BIN)
+
+
 def find_claude():
     """Claude Code: POCZTA_CLAUDE_EXE, PATH, node_modules (Heroku), instalacja aplikacji Claude albo ~/.local/bin."""
-    cands = [os.environ.get("POCZTA_CLAUDE_EXE"), shutil.which("claude"), str(HERE / "node_modules" / ".bin" / "claude")]
+    cands = [os.environ.get("POCZTA_CLAUDE_EXE"), str(CLAUDE_BIN), shutil.which("claude"),
+             str(HERE / "node_modules" / ".bin" / "claude")]
     appdata = os.environ.get("APPDATA", "")
     if appdata:
         found = glob.glob(os.path.join(appdata, "Claude", "claude-code", "*", "**", "claude.exe"), recursive=True)
@@ -744,14 +780,29 @@ class Assistant:
     lub zwykłe zalogowanie Claude Code na tym komputerze."""
 
     def __init__(self, state):
-        self.state, self.error = state, ""
+        self.state, self.error, self.installing = state, "", False
         self.exe = find_claude()
-        if not self.exe:
+        if not self.exe and CLOUD and sys.platform.startswith("linux"):
+            # Heroku: Claude Code nie jest częścią aplikacji – pobieramy go w tle (ok. 190 MB, zwykle < 1 min)
+            self.installing, self.error = True, "Instaluję Claude Code na serwerze – spróbuj za minutę."
+            threading.Thread(target=self._install, daemon=True).start()
+        elif not self.exe:
             self.error = "Nie znaleziono Claude Code (claude.exe) – asystent działa na regułach."
+
+    def _install(self):
+        try:
+            self.exe = install_claude()
+            self.error = ""
+            print("AI: zainstalowano Claude Code:", self.exe, flush=True)
+        except Exception as e:  # noqa: BLE001
+            self.error = f"Nie udało się zainstalować Claude Code na serwerze: {e}"
+            print("AI:", self.error, flush=True)
+        finally:
+            self.installing = False
 
     @property
     def available(self):
-        return bool(self.exe)
+        return bool(self.exe) or self.installing
 
     @staticmethod
     def has_token():
@@ -770,7 +821,7 @@ class Assistant:
 
     def _call(self, system, user, schema=None, effort="medium"):
         if not self.exe:
-            raise RuntimeError(self.error)
+            raise RuntimeError(self.error or "Claude Code jest niedostępny.")
         cmd = [self.exe, "-p", "--model", AI_MODEL, "--effort", effort, "--output-format", "json", "--tools", "",
                "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands",
                "--system-prompt", system]
@@ -914,7 +965,7 @@ class App:
                 auth.update(state="none", user=None)
                 return {"mock": False, "auth": auth, "ai": {"available": False, "error": "", "model": AI_MODEL, "exe": ""},
                         "settings": {}, "ai_token": False, "me": MAIN, "mine": list(ALLOWED)}
-        return {"mock": self.mock, "auth": auth, "ai": {"available": self.ai.available, "error": self.ai.error, "model": AI_MODEL, "exe": self.ai.exe or ""},
+        return {"mock": self.mock, "auth": auth, "ai": {"available": self.ai.available, "error": self.ai.error, "model": AI_MODEL, "exe": self.ai.exe or "", "installing": self.ai.installing},
                 "settings": self.state.data["settings"], "ai_token": self.ai.has_token(),
                 "me": ((auth.get("user") or {}).get("mail") or MAIN),
                 "mine": self.box.my_addresses() if self.mock or self.auth.state == "ok" else list(ALLOWED)}
